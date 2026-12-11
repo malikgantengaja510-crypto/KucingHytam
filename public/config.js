@@ -9,6 +9,10 @@ window.KH_CONFIG = {
   communityUrl: 'https://whatsapp.com/channel/0029VbEOTvX6GcGLFkDqfv22',
   // Kontak pemilik (WhatsApp).
   contactUrl: 'https://wa.me/6285782100757',
+  // QRIS untuk halaman Dukung (hanya barcode, ada di public/qris-code.png). Kosongkan qrisImage untuk menyembunyikan halaman dan tombolnya.
+  qrisImage: '/qris-code.png',
+  qrisName: 'MALIK STORE, Konter',
+  qrisNmid: 'ID1026572978017',
   // Awalan perintah bot, dipakai hanya untuk contoh di halaman Bantuan.
   prefix: '.'
 };

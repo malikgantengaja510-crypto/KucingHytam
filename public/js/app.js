@@ -28,7 +28,7 @@
     ['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker Suara', IC.wave]
   ];
   const infoItems = [
-    ['/tentang', 'Tentang', IC.info], ['/bantuan', 'Bantuan', IC.help], ['/privasi', 'Privasi', IC.shield], ['/syarat', 'Syarat', IC.file]
+    ['/tentang', 'Tentang', IC.info], ...(CFG.qrisImage ? [['/dukung', 'Dukung', IC.heart]] : []), ['/bantuan', 'Bantuan', IC.help], ['/privasi', 'Privasi', IC.shield], ['/syarat', 'Syarat', IC.file]
   ];
   const link = ([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`;
   document.getElementById('nav').innerHTML = navItems.map(link).join('');
@@ -71,6 +71,7 @@
     ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
   ];
   const updates = [
+    ['12 Desember 2026', ['Halaman baru: Dukung, berisi QRIS untuk traktir kopi si pembuat.', 'Tombol Dukung di beranda dan menu.']],
     ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   const pages = {
@@ -84,7 +85,27 @@
 <a class="card c1" href="#/story-clean"><h3>Story Clean</h3><p>Video atau foto jadi siap status tanpa turun kualitas.</p><ul><li>Video sampai 100 MB, tanpa batas durasi</li><li>Ukuran dan kualitas dijaga seperti aslinya</li><li>Unggahan bisa disambung bila sinyal putus</li></ul><span class="go">Buka Story Clean</span></a>
 <a class="card c2" href="#/stiker-suara"><h3>Stiker Suara</h3><p>Stiker dari video, GIF, atau foto, lengkap dengan suaranya.</p><ul><li>Bentuk persegi, membulat, atau bulat</li><li>Potong video sampai 25 detik dan atur zoom</li><li>Suara dari video atau file MP3</li></ul><span class="go">Buka Stiker Suara</span></a></div></section>
 <section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti <code>STY-8K4M2P</code> atau <code>STC-8K4M2P</code>.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
+${CFG.qrisImage ? `<section class="sec"><div class="sup"><div><h2>Suka? Traktir kopi dong</h2><p>${esc(CFG.name)} gratis dan dirawat sendirian. Dukunganmu bikin update berikutnya makin semangat dibuat.</p></div><a class="b w" href="#/dukung">${svg(IC.heart)}Dukung via QRIS</a></div></section>` : ''}
 <section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`
+    },
+    '/dukung': {
+      title: 'Dukung',
+      html: () => `<div class="pg"><h1>Dukung ${esc(CFG.name)}</h1><p class="lead">Semua alat di sini gratis dan tanpa iklan. Kalau terasa berguna, traktir kopi lewat QRIS. Setiap dukungan, sekecil apa pun, jadi alasan buat terus menambah fitur baru.</p>
+<div class="qc"><div class="qc-cat"><img src="/cat.svg" alt="" width="84" height="84"></div>
+<div class="qc-top"><span class="qc-k">QRIS</span><span class="qc-s">Satu QRIS untuk semua</span></div>
+<div class="qc-box"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+<div class="qc-img"><img src="${esc(CFG.qrisImage)}" alt="Kode QRIS ${esc(CFG.qrisName)}" width="400" height="400" decoding="async"><span class="qc-scan"></span></div></div>
+<div class="qc-n"><b>${esc(CFG.qrisName)}</b><span>NMID ${esc(CFG.qrisNmid)}</span></div>
+<p class="qc-h">Scan pakai aplikasi bank atau e-wallet berlogo QRIS, isi nominal sesukamu, lalu bayar.</p>
+<div class="qc-a"><a class="b w" href="${esc(CFG.qrisImage)}" download="qris-${esc(CFG.name.toLowerCase())}.png">Simpan QRIS</a><button type="button" class="b" id="cpn">Salin NMID</button></div>
+<a class="qc-c" href="${esc(CFG.contactUrl)}" target="_blank" rel="noopener noreferrer">Sudah transfer? Kabari lewat WhatsApp</a></div></div>`,
+      after: () => {
+        const bt = document.getElementById('cpn'); if (!bt) return;
+        bt.onclick = async () => {
+          try { await navigator.clipboard.writeText(CFG.qrisNmid); bt.textContent = 'Tersalin'; } catch (e) { bt.textContent = CFG.qrisNmid; }
+          setTimeout(() => { bt.textContent = 'Salin NMID'; }, 1800);
+        };
+      }
     },
     '/tentang': {
       title: 'Tentang',
