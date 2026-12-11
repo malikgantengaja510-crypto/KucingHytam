@@ -58,10 +58,10 @@ h1,h2,h3{line-height:1.15;margin:0;font-family:var(--serif)}
 
 /* ===== tata letak ===== */
 main{flex:1;width:100%;max-width:1040px;margin:0 auto;padding:0 20px 64px;outline:none}
-.pg{padding-top:36px}
-.pg>h1{font-size:clamp(1.9rem,6vw,2.6rem);font-weight:600;letter-spacing:-.03em}
+.pg{padding-top:28px}
+.pg>h1{font-size:clamp(1.75rem,6vw,2.4rem);font-weight:600;letter-spacing:-.03em}
 .pg[data-t]>h1::after{content:"";display:block;width:32px;height:2px;margin-top:14px;background:var(--ac);border-radius:2px}
-.lead{color:var(--mut);font-size:1.05rem;max-width:62ch;margin:16px 0 0}
+.lead{color:var(--mut);font-size:.97rem;line-height:1.6;max-width:62ch;margin:14px 0 0}
 .pill{display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border:var(--bw) solid var(--edge);border-radius:999px;background:var(--bg2);font-size:.92rem;font-weight:500;color:var(--mut)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
 .pill[data-s=on] .dot{background:var(--ok)}
@@ -139,7 +139,7 @@ footer a{text-decoration:none;font-weight:500}footer a:hover,footer a[aria-curre
 .fl{display:flex;flex-wrap:wrap;gap:6px 18px}
 
 /* ===== halaman tool ===== */
-.tool{max-width:600px;margin:28px auto 0}
+.tool{max-width:600px;margin:24px auto 0}
 .tool [hidden]{display:none!important}
 .msg{min-height:1.2em;color:var(--mut);font-size:.92rem;margin:14px 0 0}
 .msg.bad{color:var(--bad);font-weight:500}
@@ -151,14 +151,14 @@ footer a{text-decoration:none;font-weight:500}footer a:hover,footer a[aria-curre
 .tool input[type=file]{display:none}
 
 /* Story Clean */
-.sc{background:var(--bg2);border:var(--bw) solid var(--edge);border-radius:16px;padding:22px;text-align:center}
-.sc h3{margin:6px 0 6px;font-size:1.25rem;font-weight:600}.sc p{color:var(--mut);margin:0 0 14px}
-.sc-box{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg);border:var(--bw) dashed var(--hov);border-radius:14px;padding:30px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.sc{background:var(--bg2);border:var(--bw) solid var(--edge);border-radius:16px;padding:20px;text-align:center}
+.sc h3{margin:2px 0 6px;font-size:1.15rem;font-weight:600}.sc p{color:var(--mut);margin:0 0 16px;font-size:.92rem;line-height:1.55}
+.sc-box{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg);border:var(--bw) dashed var(--hov);border-radius:14px;padding:26px 16px;cursor:pointer;transition:background .15s,border-color .15s}
 .sc-box:hover{background:var(--bg3);border-color:var(--mut)}
 .sc-box svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;padding:10px;box-sizing:content-box;background:var(--bg3);color:var(--fg);border:var(--bw) solid var(--edge);border-radius:50%;margin-bottom:4px}
-.sc-box b{word-break:break-word;font-size:1rem;font-weight:600}
-.sc-box p{margin:0!important;font-size:.88rem}
-.sc-note{margin:12px 0 0!important;font-size:.83rem}
+.sc-box b{word-break:break-word;font-size:.98rem;font-weight:600}
+.sc-box p{margin:0!important;font-size:.84rem;line-height:1.5}
+.sc-note{margin:14px 0 0!important;font-size:.8rem;line-height:1.5}
 .sc-info{display:flex;gap:10px;margin:16px 0}
 .sc-info div{flex:1;background:var(--bg3);border:var(--bw) solid var(--edge);border-radius:var(--r);padding:10px}.sc-info b{display:block;font-weight:600}.sc-info span{color:var(--mut);font-size:.8rem}
 .sc-btn{display:block;width:100%;border:var(--bw) solid var(--btn);border-radius:var(--r);padding:13px;background:var(--btn);color:var(--btnfg);font-weight:600;text-decoration:none;cursor:pointer;margin-top:12px;font-size:1rem;transition:opacity .15s,background .15s;text-align:center}
@@ -203,14 +203,14 @@ footer a{text-decoration:none;font-weight:500}footer a:hover,footer a[aria-curre
 @media(prefers-reduced-motion:reduce){.pill span,.live span{animation:none!important}}
 
 /* Stiker Suara */
-.ss-st{background:var(--bg2);border:var(--bw) solid var(--edge);border-radius:16px;padding:20px;margin-bottom:16px}
-.ss-h{display:flex;align-items:center;gap:12px;font-size:1.1rem;font-weight:600;margin:0 0 16px}
-.ss-n{width:28px;height:28px;border-radius:50%;background:var(--bg3);color:var(--fg);border:var(--bw) solid var(--edge);display:grid;place-items:center;font:600 .85rem var(--serif)}
+.ss-st{background:var(--bg2);border:var(--bw) solid var(--edge);border-radius:16px;padding:18px;margin-bottom:14px}
+.ss-h{display:flex;align-items:center;gap:10px;font-size:1.02rem;font-weight:600;margin:0 0 14px}
+.ss-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--bg3);color:var(--fg);border:var(--bw) solid var(--edge);display:grid;place-items:center;font:600 .85rem var(--serif)}
 .drop{display:flex;align-items:center;gap:14px;border:var(--bw) dashed var(--hov);border-radius:14px;padding:16px;cursor:pointer;background:var(--bg);transition:background .15s,border-color .15s}
 .drop:hover,.drop.on{background:var(--bg3);border-color:var(--mut)}
 .drop.on{border-style:solid;border-color:var(--ac)}
 .drop svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;padding:9px;box-sizing:content-box;background:var(--bg3);color:var(--fg);border:var(--bw) solid var(--edge);border-radius:50%}
-.drop b{display:block;font-weight:600}.drop span span{color:var(--mut);font-size:.86rem;word-break:break-word}
+.drop b{display:block;font-weight:600;font-size:.97rem}.drop span span{display:block;color:var(--mut);font-size:.82rem;line-height:1.45;margin-top:3px;word-break:break-word}
 .ss-stage{display:flex;justify-content:center}
 .ss-pv{position:relative;width:min(100%,320px);aspect-ratio:1;overflow:hidden;cursor:grab;touch-action:none;background:repeating-conic-gradient(var(--bg3) 0 25%,var(--bg) 0 50%) 0 0/20px 20px;border:var(--bw) solid var(--edge)}
 .ss-tip{color:var(--mut);font-size:.88rem;margin:10px 0 0}
@@ -245,6 +245,9 @@ main:focus,main:focus-visible{outline:none}
 
 button,.b,.btn,.sc-btn,.ib,.nav a,.card,.seg button,.sc-code,.drop,.sc-box,summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sc-code span,.ss-code{-webkit-user-select:text;user-select:text}
+
+/* tombol nonaktif: datar dan jelas, bukan blok abu pekat */
+.sc-btn:disabled,.primary:disabled{background:var(--bg3);border-color:var(--edge);color:var(--mut);opacity:1;cursor:not-allowed}
 
 /* ===== bilah bawah (HP), melayang ===== */
 #tabs{display:none}
