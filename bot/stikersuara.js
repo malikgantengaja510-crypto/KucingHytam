@@ -38,6 +38,13 @@ const ANIM_LIMIT = 500 * 1024
 const STATIC_LIMIT = 100 * 1024
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0))
 const botKey = () => ({ 'x-bot-key': process.env.STC_BOT_KEY || '' })
+
+// Lapor status kode ke web (untuk tampilan langsung di halaman). Gagal melapor tidak mengganggu proses.
+const report = (code, s, extra = {}) => {
+    try {
+        fetch(`${BASE}/api/upload?a=progress`, { method: 'POST', headers: { ...botKey(), 'content-type': 'application/json' }, body: JSON.stringify({ code, s, ...extra }), signal: AbortSignal.timeout(10000) }).catch(() => {})
+    } catch {}
+}
 const ffTail = (e, n = 3) => String(e?.stderr || e?.message || '').split('\n').map(x => x.trim()).filter(Boolean).slice(-n).join(' | ')
 
 // ===== Bagian murni (bisa dites tanpa ffmpeg) =====
@@ -166,12 +173,13 @@ let running = false
 async function pump() {
     if (running) return
     running = true
-    try { while (queue.length) { const job = queue.shift(); try { await job() } catch (e) { console.error('[stikersuara]', e) } } } finally { running = false }
+    try { while (queue.length) { const job = queue.shift(); queue.forEach((j, i) => report(j.code, 'queued', { pos: i + 2 })); try { await job() } catch (e) { console.error('[stikersuara]', e) } } } finally { running = false }
 }
 
 async function processJob(m, sock, code) {
     const chat = m.chat || m.jid
     let dir
+    let ok = false
     try {
         try { await m.react('⏳') } catch {}
         const r = await fetch(`${BASE}/api/upload?stc=get&code=${code}`, { headers: botKey(), signal: AbortSignal.timeout(30000) })
@@ -184,11 +192,14 @@ async function processJob(m, sock, code) {
         await fs.writeFile(vfile, vb)
         if (ab) await fs.writeFile(afile, ab)
 
+        report(code, 'processing', { stage: 'proses' })
         const webp = addExif(await makeSticker(vfile, j, dir), j.pack, j.author)
         const voice = await makeVoice(vfile, afile, j, dir).catch(e => { console.error('[stikersuara] suara gagal:', ffTail(e)); return null })
+        report(code, 'processing', { stage: 'kirim' })
         await sock.sendMessage(chat, { sticker: webp }, { quoted: m })
         if (voice) await sock.sendMessage(chat, { audio: voice, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: m })
         else if (j.audio || j.visual.kind === 'video') await m.reply('ℹ️ Stiker terkirim tanpa suara (video tidak punya suara atau audio gagal dibaca).')
+        ok = true
         try { await m.react('✅') } catch {}
     } catch (err) {
         console.error('[stikersuara]', err)
@@ -196,6 +207,7 @@ async function processJob(m, sock, code) {
         const full = /ENOSPC|no space left/i.test(String(err?.message || err?.stderr || ''))
         await m.reply(full ? '❌ *PENYIMPANAN SERVER PENUH*\n\n> Kosongkan storage server bot, lalu kirim kode lagi.' : '❌ *GAGAL MEMPROSES*\n\n> Buat kode baru di web lalu coba lagi.')
     } finally {
+        report(code, ok ? 'done' : 'failed')
         if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
     }
 }
@@ -204,7 +216,8 @@ async function enqueue(m, sock, code) {
     if (queue.length >= MAX_QUEUE) return m.reply(`⏳ *ANTREAN PENUH*\n\n> Sudah ada ${queue.length} stiker menunggu. Coba lagi sebentar lagi.`)
     const pos = queue.length + (running ? 1 : 0)
     if (pos > 0) { try { await m.reply(`📥 Masuk antrean nomor *${pos}*. Stikermu diproses sebentar lagi.`) } catch {} }
-    queue.push(() => processJob(m, sock, code))
+    report(code, 'queued', { pos: pos + 1 })
+    queue.push(Object.assign(() => processJob(m, sock, code), { code }))
     pump()
 }
 

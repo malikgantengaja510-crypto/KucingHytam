@@ -248,6 +248,13 @@ async function resumeDelete(sock) {
 
 const botKey = () => ({ 'x-bot-key': process.env.STC_BOT_KEY || '' })
 
+// Lapor status kode ke web (untuk tampilan langsung di halaman). Gagal melapor tidak mengganggu proses.
+const report = (code, s, extra = {}) => {
+    try {
+        fetch(`${BASE}/api/upload?a=progress`, { method: 'POST', headers: { ...botKey(), 'content-type': 'application/json' }, body: JSON.stringify({ code, s, ...extra }), signal: AbortSignal.timeout(10000) }).catch(() => {})
+    } catch {}
+}
+
 // Cek kode tanpa memakainya
 async function peek(code) {
     try {
@@ -275,6 +282,7 @@ async function enqueue(m, sock, code) {
     active.add(code)
     queue.push({ m, sock, code, sender })
     const pos = queue.length + (running ? 1 : 0)
+    report(code, 'queued', { pos })
     if (pos > 1) {
         try { await m.react('📥') } catch {}
         scheduleDelete(sock, chat, await m.reply(`📥 *MASUK ANTREAN*\n\n> Posisimu: *${pos}*\n> Bot memproses satu per satu. Hasil dikirim saat gilirannya tiba.`))
@@ -288,6 +296,7 @@ async function pump() {
     try {
         while (queue.length) {
             const job = queue.shift()
+            queue.forEach((j, i) => report(j.code, 'queued', { pos: i + 2 }))
             try { await processJob(job.m, job.sock, job.code) }
             catch (e) { console.error('[storyclean] job', e) }
             finally { active.delete(job.code) }
@@ -384,6 +393,9 @@ async function processJob(m, sock, code) {
     const chat = m.chat || m.jid
     let dir
     let loader = null
+    let lastReact = ''
+    const origReact = m.react
+    if (typeof origReact === 'function') m.react = async (e) => { lastReact = e; return origReact.call(m, e) }
     const msgs = []
     const say = async (t) => { const r = await m.reply(t); msgs.push(r); return r }
     try {
@@ -397,6 +409,7 @@ async function processJob(m, sock, code) {
         const first = await sendText(sock, chat, m, loadText(5, 'unduh', 0))
         msgs.push(first)
         loader = makeLoader(sock, chat, first)
+        { const setStage = loader.set; loader.set = (n, d) => { report(code, 'processing', { stage: n }); return setStage(n, d) } }
 
         await fs.mkdir(TMP_BASE, { recursive: true })
         const free = await freeMB(TMP_BASE)
@@ -602,6 +615,8 @@ async function processJob(m, sock, code) {
         const detail = DEBUG ? ffTail(err, 3) : ''
         return say('❌ *GAGAL MEMPROSES*\n\n> Buat kode baru di web lalu coba lagi.' + (detail ? `\n> _${detail.slice(0, 300)}_` : ''))
     } finally {
+        report(code, lastReact === '✅' ? 'done' : 'failed')
+        if (typeof origReact === 'function') m.react = origReact
         await loader?.stop()
         if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
         scheduleDelete(sock, chat, msgs)

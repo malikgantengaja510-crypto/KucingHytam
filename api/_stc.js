@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const R = require('./_redis');
 const rate = require('./_rate');
 const bot = require('./_bot');
+const progress = require('./_progress');
 const { guard, clientIp, accessOk } = require('./_http');
 
 const ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // tanpa 0 O 1 I L supaya mudah dibaca
@@ -85,6 +86,7 @@ module.exports = async (req, res) => {
     const got = await take(code);
     if (got.none) return fail(404, 'Kode tidak ditemukan atau sudah kedaluwarsa.');
     if (got.used) return fail(404, 'Kode sudah dipakai.');
+    await progress.update(code, 'processing');
     return res.status(200).json({ ok: true, code, ...got.data });
   }
 
@@ -98,8 +100,8 @@ module.exports = async (req, res) => {
       const code = newCode();
       if (R.configured()) {
         const [ok] = await R.run([['SET', 'kh:stc:' + code, JSON.stringify(c.data), 'EX', TTL, 'NX']]);
-        if (ok === 'OK') { await expire(c.data); return res.status(200).json({ ok: true, code, ttl: TTL }); }
-      } else if (!mem.has(code)) { await save(code, c.data); await expire(c.data); return res.status(200).json({ ok: true, code, ttl: TTL }); }
+        if (ok === 'OK') { await expire(c.data); await progress.init(code, TTL); return res.status(200).json({ ok: true, code, ttl: TTL }); }
+      } else if (!mem.has(code)) { await save(code, c.data); await expire(c.data); await progress.init(code, TTL); return res.status(200).json({ ok: true, code, ttl: TTL }); }
     }
     return fail(500, 'Gagal membuat kode. Coba lagi.');
   }

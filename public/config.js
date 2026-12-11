@@ -9,6 +9,6 @@ window.KH_CONFIG = {
   communityUrl: 'https://whatsapp.com/channel/0029VbEOTvX6GcGLFkDqfv22',
   // Kontak pemilik (WhatsApp).
   contactUrl: 'https://wa.me/6285782100757',
-  // Awalan perintah bot, dipakai hanya untuk contoh di halaman Bot dan Docs.
+  // Awalan perintah bot, dipakai hanya untuk contoh di halaman Bantuan.
   prefix: '.'
 };

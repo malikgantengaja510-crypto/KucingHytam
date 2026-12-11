@@ -18,23 +18,25 @@
     drawer.classList.toggle('on', on); scrim.classList.toggle('on', on);
     drawer.setAttribute('aria-hidden', on ? 'false' : 'true'); openBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
     view.inert = on; document.body.style.overflow = on ? 'hidden' : '';
-    if (on) document.getElementById('mc').focus(); else if (document.activeElement && drawer.contains(document.activeElement)) (getComputedStyle(openBtn).display === 'none' ? document.getElementById('tm') : openBtn).focus();
+    if (on) document.getElementById('mc').focus(); else if (document.activeElement && drawer.contains(document.activeElement)) openBtn.focus();
   }
   openBtn.onclick = () => menu(true);
   document.getElementById('mc').onclick = () => menu(false);
   scrim.onclick = () => menu(false);
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('on')) menu(false); });
   const navItems = [
-    ['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker Suara', IC.wave],
-    ['/docs', 'Docs', IC.book]
+    ['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker Suara', IC.wave]
   ];
-  document.getElementById('nav').innerHTML = navItems.map(([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`).join('');
+  const infoItems = [
+    ['/tentang', 'Tentang', IC.info], ['/bantuan', 'Bantuan', IC.help], ['/privasi', 'Privasi', IC.shield], ['/syarat', 'Syarat', IC.file]
+  ];
+  const link = ([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`;
+  document.getElementById('nav').innerHTML = navItems.map(link).join('');
+  document.getElementById('navi').innerHTML = infoItems.map(link).join('');
+  document.getElementById('fl').innerHTML = infoItems.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
   const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker', IC.wave]];
-  const tabsEl = document.getElementById('tabs');
-  tabsEl.innerHTML = tabItems.map(([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`).join('') + `<button type="button" id="tm" aria-label="Buka menu" aria-controls="drawer">${svg(IC.menu)}<span>Menu</span></button>`;
-  const tm = document.getElementById('tm');
-  tm.onclick = () => menu(true);
-  document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a><a href="${esc(CFG.contactUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.chat)}<span>Hubungi pemilik</span></a>`;
+  document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
+  document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
 
   /* ---------- status server dan bot ---------- */
   const ST = { data: null, fail: false };
@@ -60,7 +62,16 @@
     ['Apakah gratis?', 'Ya. Tidak ada biaya per pemakaian dan tidak perlu akun.'],
     ['Berapa lama kode berlaku?', 'Sepuluh menit, dan hanya bisa dipakai sekali. Setelah itu file yang kamu unggah ikut dihapus dari server.'],
     ['Apakah video saya dikompres?', 'Story Clean menjaga kualitas dan ukuran file sedekat mungkin dengan aslinya. Bila format aslinya tidak aman untuk WhatsApp, bot mengubahnya ke H.264 dengan bitrate yang sama.'],
-    ['Kenapa harus lewat bot?', 'Pengolahan memakai ffmpeg di server bot, lalu hasilnya dikirim langsung ke chat WhatsApp kamu supaya bisa dijadikan status atau dikirim ke teman.']
+    ['Kenapa harus lewat bot?', 'Pengolahan memakai ffmpeg di server bot, lalu hasilnya dikirim langsung ke chat WhatsApp kamu supaya bisa dijadikan status atau dikirim ke teman.'],
+    ['Kode tidak dikenali bot?', 'Pastikan kode lengkap (awalan STY- atau STC- lalu 6 karakter), belum lewat 10 menit, dan belum pernah dipakai. Bila ragu, buat kode baru.'],
+    ['Bot tidak membalas?', 'Lihat lampu status di beranda. Bila bot belum terdeteksi online, tunggu beberapa menit lalu kirim ulang kodenya selama masih berlaku.'],
+    ['Berapa batas ukuran file?', 'Story Clean: video sampai 100 MB, foto sampai 50 MB. Stiker Suara: media sampai 50 MB, audio maksimal 5 menit, potongan video maksimal 25 detik.'],
+    ['Unggahan terputus di tengah jalan?', 'Video besar diunggah per bagian 4 MB, jadi unggahan yang terputus bisa disambung. Ulangi dari halaman alatnya.'],
+    ['Muncul pesan pembatasan?', 'Setiap alat dibatasi 15 kode per jam untuk tiap alamat IP. Coba lagi beberapa saat kemudian.'],
+    ['Kenapa stiker suara datang dua pesan?', 'Stiker WhatsApp tidak bisa memuat suara di dalam berkasnya. Bot mengirim stikernya dulu, lalu suaranya sebagai pesan suara. Animasi stiker dibatasi 10 detik.']
+  ];
+  const updates = [
+    ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang dan sedikit lebih besar.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   const pages = {
     '/': {
@@ -73,28 +84,39 @@
 <a class="card c1" href="#/story-clean"><h3>Story Clean</h3><p>Video atau foto jadi siap status tanpa turun kualitas.</p><ul><li>Video sampai 100 MB, tanpa batas durasi</li><li>Ukuran dan kualitas dijaga seperti aslinya</li><li>Unggahan bisa disambung bila sinyal putus</li></ul><span class="go">Buka Story Clean</span></a>
 <a class="card c2" href="#/stiker-suara"><h3>Stiker Suara</h3><p>Stiker dari video, GIF, atau foto, lengkap dengan suaranya.</p><ul><li>Bentuk persegi, membulat, atau bulat</li><li>Potong video sampai 25 detik dan atur zoom</li><li>Suara dari video atau file MP3</li></ul><span class="go">Buka Stiker Suara</span></a></div></section>
 <section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti STY-8K4M2P atau STC-8K4M2P.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
-<section class="sec"><h2>Pertanyaan umum</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`
+<section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`
     },
-    '/docs': {
-      title: 'Docs',
-      html: () => `<div class="pg doc"><h1>Docs</h1><p class="lead">Panduan pemakaian dan ringkasan API untuk yang ingin menyambungkan bot sendiri.</p>
-<h2>Story Clean</h2><ol><li>Buka halaman Story Clean, pilih video (maks 100 MB) atau foto (maks 50 MB).</li><li>Tekan Lanjutkan. Video diunggah per bagian 4 MB, jadi unggahan yang terputus bisa disambung.</li><li>Salin kode <code>STY-XXXXXX</code> atau ketuk tombol WhatsApp.</li><li>Kirim kode ke bot, atau pakai perintah <code>${P}sty STY-XXXXXX</code>. Cek antrean dengan <code>${P}sty antrean</code>.</li></ol>
-<h2>Stiker Suara</h2><ol><li>Pilih video, GIF, atau foto (maks 50 MB).</li><li>Atur zoom, bentuk, dan geser gambar. Untuk video, pilih bagian yang dipotong (maks 25 detik).</li><li>Pilih suara: suara asli video, atau tambah audio MP3, M4A, atau WAV. Foto dan GIF wajib memakai audio.</li><li>Tekan Buat stiker suara, lalu kirim kode <code>STC-XXXXXX</code> ke bot. Bot membalas dengan stiker, lalu suaranya sebagai pesan suara.</li></ol>
-<h2>Aturan</h2><ul><li>Kode berlaku 10 menit dan sekali pakai.</li><li>File yang diunggah dihapus otomatis 10 menit setelah kode dibuat.</li><li>Pembatasan: 15 kode per jam per alamat IP untuk tiap alat.</li></ul>
-<h2>API</h2><p>Semua lewat satu alamat: <code>/api/upload</code>.</p><div class="tblw"><table class="tbl"><thead><tr><th>Permintaan</th><th>Fungsi</th></tr></thead><tbody>
-<tr><td><code>POST /api/upload</code></td><td>Unggah berkas kecil (maks 4,3 MB). Jenis dicek dari isi berkas.</td></tr>
-<tr><td><code>POST ?part=1&amp;i=0&amp;n=5</code></td><td>Unggah satu bagian video besar (Story Clean).</td></tr>
-<tr><td><code>POST ?a=token</code></td><td>Token unggah langsung ke Vercel Blob (maks 100 MB).</td></tr>
-<tr><td><code>POST ?sty=new</code> / <code>?stc=new</code></td><td>Buat kode Story Clean / Stiker Suara.</td></tr>
-<tr><td><code>GET ?sty=get&amp;code=…</code> / <code>?stc=get&amp;code=…</code></td><td>Bot mengambil data kode (sekali pakai). Header <code>x-bot-key</code> wajib bila STC_BOT_KEY diisi.</td></tr>
-<tr><td><code>GET ?sty=peek&amp;code=…</code></td><td>Cek kode tanpa memakainya (untuk antrean).</td></tr>
-<tr><td><code>GET ?sty=sweep</code></td><td>Hapus file yang sudah lewat 10 menit.</td></tr>
-<tr><td><code>GET ?a=status</code></td><td>Status server dan denyut bot.</td></tr></tbody></table></div>
-<h3>Balasan ?stc=get</h3><pre>{ "ok": true, "code": "STC-8K4M2P",
-  "visual": { "url": "…", "kind": "video", "start": 2, "dur": 8 },
-  "audio":  { "url": "…", "start": 0, "dur": 8 } | null,
-  "params": { "shape": "bulat", "zoom": 1.5, "px": 0.4, "py": 0.5, "volume": 1 },
-  "pack": "KucingHytam", "author": "KucingHytam Bot" }</pre></div>`
+    '/tentang': {
+      title: 'Tentang',
+      html: () => `<div class="pg doc"><h1>Tentang</h1><p class="lead">${esc(CFG.name)} adalah situs pendamping bot WhatsApp untuk membuat status HD dan stiker bersuara.</p>
+<h2>Apa yang ada di sini</h2><p>Dua alat: <b>Story Clean</b> untuk video atau foto siap status tanpa turun kualitas, dan <b>Stiker Suara</b> untuk membuat stiker dari video, GIF, atau foto lengkap dengan suaranya.</p>
+<h2>Cara kerjanya</h2><p>Kamu mengunggah file di web, lalu web memberi sebuah kode. Kirim kode itu ke bot ${esc(CFG.name)} di WhatsApp, dan bot membalas hasilnya langsung di chat.</p>
+<h2>Prinsip</h2><ul><li>Gratis dan tanpa akun.</li><li>File yang diunggah dihapus otomatis 10 menit setelah kode dibuat.</li><li>Kualitas dan ukuran file dijaga sedekat mungkin dengan aslinya.</li></ul>
+<h2>Komunitas</h2><p>Kabar terbaru ada di <a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">saluran WhatsApp</a>.</p></div>`
+    },
+    '/bantuan': {
+      title: 'Bantuan',
+      html: () => `<div class="pg doc"><h1>Bantuan</h1><p class="lead">Cara pakai dan jawaban untuk hal yang paling sering ditanyakan.</p>
+<h2>Story Clean</h2><ol><li>Buka halaman Story Clean, pilih video (maks 100 MB) atau foto (maks 50 MB).</li><li>Tekan Lanjutkan, lalu tunggu unggahan selesai.</li><li>Salin kode <code>STY-XXXXXX</code> atau ketuk tombol WhatsApp.</li><li>Kirim kode ke bot, atau pakai perintah <code>${P}sty STY-XXXXXX</code>. Cek antrean dengan <code>${P}sty antrean</code>.</li></ol>
+<h2>Stiker Suara</h2><ol><li>Pilih video, GIF, atau foto (maks 50 MB).</li><li>Atur zoom, bentuk, dan geser gambar. Untuk video, pilih bagian yang dipotong (maks 25 detik).</li><li>Pilih suara: suara asli video, atau tambah audio MP3, M4A, atau WAV. Foto dan GIF wajib memakai audio.</li><li>Tekan Buat stiker suara, lalu kirim kode <code>STC-XXXXXX</code> ke bot.</li></ol>
+<h2>Pertanyaan yang sering muncul</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`
+    },
+    '/privasi': {
+      title: 'Privasi',
+      html: () => `<div class="pg doc"><h1>Privasi</h1><p class="lead">Ringkasan apa yang diproses saat kamu memakai ${esc(CFG.name)}. Diperbarui 11 Desember 2026.</p>
+<h2>Data yang diproses</h2><ul><li>File yang kamu unggah (video, foto, GIF, audio) beserta pengaturan potong, zoom, dan bentuk.</li><li>Kode yang dibuat untuk file itu.</li><li>Alamat IP, hanya untuk membatasi 15 kode per jam per alat.</li><li>Nomor WhatsApp pengirim kode, yang terlihat oleh bot agar hasilnya bisa dibalas ke chat kamu.</li></ul>
+<h2>Penyimpanan dan penghapusan</h2><p>File disimpan sementara di penyimpanan Vercel Blob, dan data kode di Upstash Redis. Kode berlaku 10 menit dan hanya bisa dipakai sekali. File dihapus otomatis 10 menit setelah kode dibuat.</p>
+<h2>Di browser kamu</h2><p>Situs hanya menyimpan pilihan tema terang atau gelap di penyimpanan lokal browser. Tidak ada akun, dan situs ini tidak memuat skrip analitik atau iklan.</p>
+<h2>Pihak ketiga</h2><ul><li>Font dimuat dari Google Fonts, jadi Google dapat melihat alamat IP kamu saat halaman dibuka.</li><li>Penyedia hosting dapat mencatat log teknis standar server.</li><li>Pengiriman hasil memakai WhatsApp, yang punya kebijakan privasinya sendiri.</li></ul>
+<h2>Perubahan</h2><p>Bila ada perubahan penting pada halaman ini, tanggal pembaruan di atas ikut diubah.</p></div>`
+    },
+    '/syarat': {
+      title: 'Syarat',
+      html: () => `<div class="pg doc"><h1>Syarat</h1><p class="lead">Ketentuan memakai ${esc(CFG.name)}. Dengan memakai situs dan bot ini, kamu setuju dengan syarat berikut. Diperbarui 11 Desember 2026.</p>
+<h2>Pemakaian</h2><p>Layanan gratis dan disediakan apa adanya. Kamu bertanggung jawab atas file yang kamu unggah dan cara kamu memakai hasilnya.</p>
+<h2>Konten</h2><ul><li>Unggah hanya file milikmu, atau file yang kamu berhak memakainya.</li><li>Dilarang mengunggah konten ilegal, konten seksual yang melibatkan anak, atau konten yang melanggar hak orang lain.</li><li>Dilarang menyalahgunakan layanan, misalnya membanjiri kode atau mencoba menembus pembatasan.</li></ul>
+<h2>Batasan layanan</h2><ul><li>Kode berlaku 10 menit, sekali pakai, dan file dihapus otomatis setelahnya.</li><li>Ada batas ukuran file dan 15 kode per jam per alamat IP untuk tiap alat.</li><li>Bot atau situs bisa sewaktu-waktu tidak tersedia, dan kami tidak menjamin hasil selalu berhasil atau tersedia terus-menerus.</li></ul>
+<h2>Hak kami</h2><p>Kami dapat membatasi atau menghentikan akses bila ada penyalahgunaan, serta mengubah layanan dan syarat ini sewaktu-waktu. Tanggal pembaruan di atas menunjukkan versi terbaru.</p></div>`
     }
   };
 
@@ -106,7 +128,7 @@
 
   /* ---------- router ---------- */
   function route() {
-    clearInterval(KH._tt);
+    clearInterval(KH._tt); clearInterval(KH._pt);
     let p = (location.hash || '#/').slice(1) || '/';
     if (p.length > 1) p = p.replace(/\/+$/, '');
     const pg = pages[p] || pages['/'];
@@ -114,8 +136,9 @@
     view.innerHTML = typeof pg.html === 'function' ? pg.html() : pg.html;
     document.title = (pg.title === 'Beranda' ? CFG.name : pg.title + ' | ' + CFG.name);
     const cur = pages[p] ? p : '/';
+    document.querySelectorAll('#fl a').forEach((a) => (a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     document.querySelectorAll('#tabs a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-    document.querySelectorAll('#nav a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    document.querySelectorAll('#nav a, #navi a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (drawer.classList.contains('on')) menu(false);
     scrollTo(0, 0);
     if (pg.after) pg.after();
@@ -125,5 +148,7 @@
   addEventListener('hashchange', route);
   route();
   loadStatus();
-  setInterval(loadStatus, 60000);
+  // Status bot diperbarui tiap 10 detik selama tab terlihat, dan langsung saat tab dibuka lagi.
+  setInterval(() => { if (!document.hidden) loadStatus(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStatus(); });
 })();

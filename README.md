@@ -17,7 +17,7 @@ api/_http.js       penjaga satu-asal, kode akses opsional, pembaca body
 api/_bot.js        kunci bot + denyut bot (lampu "online" di web)
 bot/storyclean.js  plugin bot: .sty / kode STY-XXXXXX (dari zip kamu, alamat diganti ke situs ini)
 bot/stikersuara.js plugin bot: .stc / kode STC-XXXXXX (baru; ffmpeg -> stiker WebP + pesan suara)
-tests/             25 tes (node --test)
+tests/             29 tes (node --test)
 vercel.json  package.json  .env.example
 ```
 
@@ -46,6 +46,10 @@ Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" memb
    `await handleStyCode(m, sock)` dan `await handleStcCode(m, sock)` (diekspor dari masing-masing plugin).
 4. Bot memanggil `?sty=sweep` tiap menit; itulah yang membuat lampu di web jadi hijau.
 
+## Status langsung
+
+Setelah kode dibuat, halaman memeriksa `?a=progress` tiap 3 detik (berhenti saat tab disembunyikan atau status akhir). Server menandai `waiting` saat kode dibuat dan `processing` saat bot mengambil kode; plugin bot melaporkan antrean (`queued` + urutan), tahap, `done`, dan `failed` lewat `POST ?a=progress`. **Plugin bot harus diperbarui** (`bot/storyclean.js` dan `bot/stikersuara.js`) agar antrean dan status selesai muncul di web. Tanpa itu web tetap jalan, hanya menampilkan "menunggu" lalu "diproses". Lampu status bot di beranda diperbarui tiap 10 detik.
+
 ## Catatan penting
 
 - **Suara stiker**: stiker WhatsApp tidak bisa memuat suara di dalam berkasnya. Bot mengirim stiker, lalu suaranya sebagai pesan suara (opus) tepat sesudahnya. Animasi stiker dibatasi 10 detik (ukuran stiker WhatsApp maks ±500 KB); suara tetap memakai durasi penuh potongan.
@@ -53,6 +57,23 @@ Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" memb
 - Batas: video 100 MB (Story Clean), media Stiker Suara 50 MB, audio maks 5 menit, 15 kode per jam per IP.
 - Tidak ada login/akun. Perlindungan: batas laju per IP, pengecekan jenis berkas dari isinya, hanya alamat Blob milik sendiri yang diterima, kunci bot lewat header.
 - Dibanding sumber `malik-tools-v682`: modul `_auth`, `_store` (login, blokir akun) dan Supabase tidak dibawa; penyimpanan memakai Vercel Blob saja.
+
+## API
+
+Semua lewat `/api/upload`:
+
+| Permintaan | Fungsi |
+| --- | --- |
+| `POST /api/upload` | Unggah berkas kecil (maks 4,3 MB), jenis dicek dari isi berkas |
+| `POST ?part=1&i=0&n=5` | Unggah satu bagian video besar (Story Clean) |
+| `POST ?a=token` | Token unggah langsung ke Vercel Blob (maks 100 MB) |
+| `POST ?sty=new` / `?stc=new` | Buat kode Story Clean / Stiker Suara |
+| `GET ?sty=get&code=…` / `?stc=get&code=…` | Bot mengambil data kode (sekali pakai); header `x-bot-key` wajib bila `STC_BOT_KEY` diisi |
+| `GET ?sty=peek&code=…` | Cek kode tanpa memakainya |
+| `GET ?sty=sweep` | Hapus file yang sudah lewat 10 menit |
+| `GET ?a=status` | Status server dan denyut bot |
+| `GET ?a=progress&code=…` | Status satu kode untuk web: `waiting`, `queued` (dengan `pos`), `processing` (dengan `stage`), `done`, `failed`, `expired` |
+| `POST ?a=progress` | Bot melaporkan status: `{ code, s, pos?, stage? }`, header `x-bot-key` wajib bila `STC_BOT_KEY` diisi |
 
 ## Uji
 

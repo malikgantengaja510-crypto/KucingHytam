@@ -14,6 +14,10 @@ const IC = {
   bot: 'M12 3v3M7 8h10a3 3 0 013 3v6a3 3 0 01-3 3H7a3 3 0 01-3-3v-6a3 3 0 013-3zM9 13h.01M15 13h.01M9 17h6',
   users: 'M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.3a3 3 0 010 5.4M18 14.3c2.3.6 4 2.7 4 5.7',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  info: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01',
+  help: 'M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-.8.6-1.5 1-1.5 2M12 17h.01',
+  shield: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z',
+  file: 'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h6',
   chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z'
 };
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -36,6 +40,37 @@ function ttlTick(el, ttl, suf) {
   };
   f();
   KH._tt = setInterval(f, 1000);
+}
+// Pantau status kode secara langsung (polling 3 detik, berhenti saat tab disembunyikan atau status akhir).
+const PG_TXT = { waiting: 'Menunggu kode dikirim ke bot', queued: 'Masuk antrean', processing: 'Sedang diproses', done: 'Selesai. Cek chat WhatsApp kamu.', failed: 'Gagal diproses. Buat kode baru.', expired: 'Kode sudah kedaluwarsa. Buat kode baru.' };
+const PG_STG = { unduh: 'mengunduh file', baca: 'membaca file', encode: 'menjernihkan video', proses: 'membuat stiker', kirim: 'mengirim hasil' };
+function watchCode(el, code, ttlEl) {
+  clearInterval(KH._pt);
+  if (!el) return;
+  el.hidden = false;
+  const dot = '<i></i><span></span>';
+  if (!el.firstChild) el.innerHTML = dot;
+  const paint = (j) => {
+    let t = PG_TXT[j.s] || PG_TXT.waiting;
+    if (j.s === 'queued' && j.pos) t += ', urutan ' + j.pos;
+    if (j.s === 'processing' && PG_STG[j.stage]) t += ': ' + PG_STG[j.stage];
+    el.dataset.s = j.s;
+    el.querySelector('span').textContent = t;
+    if (j.s !== 'waiting' && ttlEl) { clearInterval(KH._tt); ttlEl.textContent = ''; } // kode sudah dipakai, hitung mundur tidak relevan
+  };
+  const tick = async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/api/upload?a=progress&code=' + encodeURIComponent(code), { cache: 'no-store' });
+      const j = await r.json();
+      if (!j || !j.ok) return;
+      paint(j);
+      if (j.s === 'done' || j.s === 'failed' || j.s === 'expired') clearInterval(KH._pt);
+    } catch (e) { /* abaikan, coba lagi di putaran berikut */ }
+  };
+  paint({ s: 'waiting' });
+  tick();
+  KH._pt = setInterval(tick, 3000);
 }
 async function copy(text, el) {
   let ok = false;

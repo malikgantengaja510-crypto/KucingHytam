@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const R = require('./_redis');
 const rate = require('./_rate');
 const bot = require('./_bot');
+const progress = require('./_progress');
 const { guard, clientIp, accessOk } = require('./_http');
 const { okUrl } = require('./_stc');
 
@@ -84,6 +85,7 @@ module.exports = async (req, res) => {
     if (R.configured()) [won] = await R.run([['DEL', 'kh:sty:' + code]]);
     else won = mem.delete(code) ? 1 : 0;
     if (!won) return fail(404, 'Kode sudah dipakai.');
+    await progress.update(code, 'processing');
     return res.status(200).json({ ok: true, code, ...JSON.parse(json) });
   }
   if (mode !== 'new') return fail(400, 'Perintah tidak dikenal.');
@@ -96,6 +98,7 @@ module.exports = async (req, res) => {
   if (R.configured()) await R.run([['SET', 'kh:sty:' + code, JSON.stringify(c.data), 'EX', TTL]]);
   else mem.set(code, { json: JSON.stringify(c.data), exp: Date.now() + TTL * 1000 });
   await schedule(c.data.parts || [c.data.url], Date.now() + TTL * 1000);
+  await progress.init(code, TTL);
   return res.status(200).json({ ok: true, code, ttl: TTL });
 };
 module.exports.CODE_RE = CODE_RE;

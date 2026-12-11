@@ -3,12 +3,14 @@
 //   POST /api/upload?part=1&i=0&n=5     -> unggah satu bagian 4 MB (video besar Story Clean, disambung bot)
 //   POST /api/upload?a=token            -> token unggah langsung ke Vercel Blob (video/audio besar Stiker Suara)
 //   GET  /api/upload?a=status           -> status server dan denyut bot (untuk lampu "online" di web)
+//   GET  /api/upload?a=progress&code=.. -> status satu kode (web); POST ?a=progress -> bot melaporkan status
 //   ?sty=new|get|peek|sweep             -> Story Clean (lihat _sty.js)
 //   ?stc=new|get                        -> Stiker Suara (lihat _stc.js)
 const crypto = require('crypto');
 const rate = require('./_rate');
 const R = require('./_redis');
 const bot = require('./_bot');
+const progress = require('./_progress');
 const { guard, clientIp, accessOk, readBody, readJson } = require('./_http');
 
 const SMALL_MAX = Math.floor(4.3 * 1024 * 1024); // batas body fungsi Vercel ~4,5 MB
@@ -55,8 +57,26 @@ module.exports = async (req, res) => {
       if (req.method !== 'GET') return fail(405, 'Metode tidak diizinkan.');
       const seen = await bot.lastSeen();
       const ago = seen ? Math.round((Date.now() - seen) / 1000) : null;
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5');
       return res.status(200).json({ ok: true, storage: !!process.env.BLOB_READ_WRITE_TOKEN, redis: R.configured(), accessCode: !!process.env.ACCESS_CODE, botAgo: ago, botOnline: ago !== null && ago < 150 });
+    }
+
+    if (q.a === 'progress') {
+      if (req.method === 'GET') { // web: kode dipakai sebagai kunci baca
+        if (await rate.limited('progress', ip, 120, 60)) return fail(429, 'Terlalu sering memeriksa. Coba lagi sebentar.');
+        const code = String(q.code || '').trim().toUpperCase();
+        if (!progress.CODE_RE.test(code)) return fail(400, 'Format kode salah.');
+        return res.status(200).json({ ok: true, ...(await progress.view(code)) });
+      }
+      if (req.method !== 'POST') return fail(405, 'Metode tidak diizinkan.');
+      if (!bot.botKeyOk(req)) return fail(401, 'Kunci bot salah.'); // bot melaporkan status kode
+      if (await rate.limited('progress-bot', ip, 600, 60)) return fail(429, 'Terlalu banyak permintaan.');
+      const b = await readJson(req);
+      const code = String((b && b.code) || '').trim().toUpperCase();
+      if (!progress.CODE_RE.test(code) || !progress.STATES.includes(b.s)) return fail(400, 'Data progres tidak valid.');
+      await bot.touch();
+      await progress.update(code, b.s, b);
+      return res.status(200).json({ ok: true });
     }
 
     if (q.sty !== undefined || q.stc !== undefined) {
