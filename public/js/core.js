@@ -1,0 +1,54 @@
+/* Pembantu bersama. Fungsi di sini dipakai oleh upload.js dan tools.js (kode tool memanggilnya sebagai fungsi global). */
+window.KH = window.KH || {};
+const CFG = Object.assign({ name: 'KucingHytam', botNumber: '', groupUrl: '', communityUrl: '#', contactUrl: '#', prefix: '.' }, window.KH_CONFIG || {});
+
+const $ = (r, s) => r.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mb = (n) => (n / 1048576).toFixed(n >= 10485760 ? 1 : 2).replace('.', ',') + ' MB';
+const IC = {
+  up: 'M12 16V4m0 0l-4 4m4-4l4 4M5 20h14',
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
+  wave: 'M3 12h2M7 7v10M11 4v16M15 8v8M19 10v4M21 12h0',
+  book: 'M12 6c-2-1.3-5-1.8-8-1.5V18c3-.3 6 .2 8 1.5 2-1.3 5-1.8 8-1.5V4.5c-3-.3-6 .2-8 1.5zM12 6v13.5',
+  bot: 'M12 3v3M7 8h10a3 3 0 013 3v6a3 3 0 01-3 3H7a3 3 0 01-3-3v-6a3 3 0 013-3zM9 13h.01M15 13h.01M9 17h6',
+  users: 'M8 11a3 3 0 100-6 3 3 0 000 6zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.3a3 3 0 010 5.4M18 14.3c2.3.6 4 2.7 4 5.7',
+  chat: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z'
+};
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const mkBad = (el, t) => { el.className = 'msg bad'; el.textContent = t; };
+
+// Cegah tab tertutup tanpa sengaja saat unggahan berjalan.
+let _ups = 0;
+const _bu = (e) => { e.preventDefault(); e.returnValue = ''; };
+function guardUp() { if (!_ups++) addEventListener('beforeunload', _bu); }
+function relUp() { if (_ups > 0 && !--_ups) removeEventListener('beforeunload', _bu); }
+
+// Hitung mundur masa berlaku kode.
+function ttlTick(el, ttl, suf) {
+  clearInterval(KH._tt);
+  const end = Date.now() + ttl * 1000;
+  const f = () => {
+    const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    if (!s) { el.textContent = 'Kode sudah kedaluwarsa. Buat kode baru.'; clearInterval(KH._tt); return; }
+    el.textContent = 'Berlaku ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + (suf || '');
+  };
+  f();
+  KH._tt = setInterval(f, 1000);
+}
+async function copy(text, el) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    try { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch (x) { /* abaikan */ }
+  }
+  if (!el) return ok;
+  const old = el.textContent;
+  el.textContent = ok ? 'Tersalin' : 'Salin manual: ' + text;
+  setTimeout(() => { el.textContent = old; }, 1800);
+  return ok;
+}
+// Tautan WhatsApp untuk mengirim kode: grup (bila diatur) atau chat langsung ke bot dengan kode sudah terisi.
+function waLink(code) {
+  if (CFG.groupUrl) return CFG.groupUrl;
+  return 'https://wa.me/' + String(CFG.botNumber).replace(/\D/g, '') + '?text=' + encodeURIComponent(code);
+}
