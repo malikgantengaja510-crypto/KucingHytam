@@ -59,6 +59,22 @@
   }
   const pill = () => `<div class="pill" data-pill data-s=""><span class="dot"></span><span>Memeriksa status...</span></div>`;
 
+  /* ---------- jumlah pengunjung (dihitung sekali per sesi) ---------- */
+  async function loadVisits() {
+    const el = document.getElementById('fv'); if (!el) return;
+    let first = true;
+    try { first = !sessionStorage.getItem('kh-v'); } catch (e) { /* abaikan */ }
+    try {
+      const r = await fetch(first ? '/api/upload?a=visit' : '/api/upload?a=visits', { method: first ? 'POST' : 'GET', cache: 'no-store' });
+      const j = await r.json();
+      if (!j || !j.ok || j.enabled === false) return;
+      const f = (n) => Number(n).toLocaleString('id-ID');
+      el.innerHTML = `<b>${f(j.unique)}</b> pengunjung &middot; <b>${f(j.total)}</b> kunjungan &middot; <b>${f(j.today)}</b> hari ini`;
+      el.hidden = false;
+      if (first) { try { sessionStorage.setItem('kh-v', '1'); } catch (e) { /* abaikan */ } }
+    } catch (e) { /* sembunyikan saja bila gagal */ }
+  }
+
   /* ---------- halaman ---------- */
   const faq = [
     ['Apakah gratis?', 'Ya. Tidak ada biaya per pemakaian dan tidak perlu akun.'],
@@ -83,7 +99,7 @@
 @media(min-width:720px){.sup{flex-direction:row;align-items:center;justify-content:space-between}}
 .qc{position:relative;width:100%;max-width:380px;margin:60px auto 0;padding:0 20px 18px;border:var(--bw) solid var(--edge);border-radius:24px;background:radial-gradient(120% 70% at 50% 0%,rgba(251,191,36,.13),transparent 62%),var(--bg2);text-align:center;display:grid;justify-items:center;gap:16px}
 :root[data-theme=light] .qc{background:radial-gradient(120% 70% at 50% 0%,rgba(183,121,31,.14),transparent 62%),var(--bg2)}
-.qc-cat img{display:block;width:76px;height:76px;margin-top:-38px;padding:9px;border-radius:50%;background:var(--bg);border:var(--bw) solid var(--edge)}
+.qc-cat i{display:block;width:76px;height:76px;margin-top:-38px;border-radius:50%;background:var(--bg) url(/cat-dark.svg) no-repeat center/62%;border:var(--bw) solid var(--edge)}:root[data-theme=light] .qc-cat i{background-image:url(/cat.svg)}
 .qc-top{display:grid;gap:4px}
 .qc-k{font:700 1.35rem/1 var(--serif);letter-spacing:.22em;text-indent:.22em;color:var(--ac)}
 .qc-s{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
@@ -126,7 +142,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
     '/dukung': {
       title: 'Dukung',
       html: () => `${SUP_CSS}<div class="pg"><h1>Dukung ${esc(CFG.name)}</h1><p class="lead">Semua alat di sini gratis dan tanpa iklan. Kalau terasa berguna, traktir jajan si pembuat lewat QRIS. Setiap dukungan, sekecil apa pun, jadi alasan buat terus menambah fitur baru.</p>
-<div class="qc"><div class="qc-cat"><img src="/cat.svg" alt="" width="76" height="76"></div>
+<div class="qc"><div class="qc-cat"><i role="img" aria-label="Logo KucingHytam"></i></div>
 <div class="qc-top"><span class="qc-k">QRIS</span><span class="qc-s">Satu QRIS untuk semua</span></div>
 <div class="qc-box"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
 <div class="qc-img"><img src="${esc(CFG.qrisImage)}" alt="Kode QRIS ${esc(CFG.qrisName)}" width="400" height="400" decoding="async" style="max-width:100%;height:auto"><span class="qc-scan"></span></div></div>
@@ -203,6 +219,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
   addEventListener('hashchange', route);
   route();
   loadStatus();
+  loadVisits();
   // Status bot diperbarui tiap 10 detik selama tab terlihat, dan langsung saat tab dibuka lagi.
   setInterval(() => { if (!document.hidden) loadStatus(); }, 10000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStatus(); });

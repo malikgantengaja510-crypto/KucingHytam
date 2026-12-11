@@ -88,3 +88,7 @@ Semua lewat `/api/upload`:
 npm test
 ```
 Tes mencakup API (unggahan, kode, kunci bot, rate limit, jadwal hapus) dan fungsi murni bot (filter stiker, penulisan pack ke WebP). Yang belum bisa diuji dari sini: unggahan ke Vercel Blob sungguhan, pengiriman WhatsApp, dan tampilan di browser sungguhan.
+
+## Penghitung pengunjung
+
+Footer menampilkan jumlah pengunjung unik, total kunjungan, dan kunjungan hari ini (WIB). Dicatat sekali per sesi browser lewat `POST /api/upload?a=visit`, dibaca lewat `GET /api/upload?a=visits`. Data disimpan di Upstash Redis (tanpa Redis, angka hanya hidup di memori dan akan reset). Yang disimpan hanya angka dan hash HyperLogLog, bukan IP. Bot dan crawler tidak dihitung. Env opsional: `VISIT_SALT`.

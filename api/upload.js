@@ -4,6 +4,8 @@
 //   POST /api/upload?a=token            -> token unggah langsung ke Vercel Blob (video/audio besar Stiker Suara)
 //   GET  /api/upload?a=status           -> status server dan denyut bot (untuk lampu "online" di web)
 //   GET  /api/upload?a=progress&code=.. -> status satu kode (web); POST ?a=progress -> bot melaporkan status
+//   POST /api/upload?a=visit            -> catat satu kunjungan (sekali per sesi) dan kembalikan angkanya
+//   GET  /api/upload?a=visits           -> baca jumlah pengunjung tanpa menambah
 //   ?sty=new|get|peek|sweep             -> Story Clean (lihat _sty.js)
 //   ?stc=new|get                        -> Stiker Suara (lihat _stc.js)
 const crypto = require('crypto');
@@ -11,6 +13,7 @@ const rate = require('./_rate');
 const R = require('./_redis');
 const bot = require('./_bot');
 const progress = require('./_progress');
+const visits = require('./_visits');
 const { guard, clientIp, accessOk, readBody, readJson } = require('./_http');
 
 const SMALL_MAX = Math.floor(4.3 * 1024 * 1024); // batas body fungsi Vercel ~4,5 MB
@@ -59,6 +62,13 @@ module.exports = async (req, res) => {
       const ago = seen ? Math.round((Date.now() - seen) / 1000) : null;
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5');
       return res.status(200).json({ ok: true, storage: !!process.env.BLOB_READ_WRITE_TOKEN, redis: R.configured(), accessCode: !!process.env.ACCESS_CODE, botAgo: ago, botOnline: ago !== null && ago < 150 });
+    }
+
+    if (q.a === 'visit' || q.a === 'visits') {
+      const count = q.a === 'visit';
+      if (req.method !== (count ? 'POST' : 'GET')) return fail(405, 'Metode tidak diizinkan.');
+      if (await rate.limited('visit', ip, 60, 3600)) return fail(429, 'Terlalu sering.');
+      return res.status(200).json({ ok: true, ...(count ? await visits.hit(req, ip) : await visits.read()) });
     }
 
     if (q.a === 'progress') {
