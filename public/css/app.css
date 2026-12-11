@@ -252,11 +252,12 @@ button,.b,.btn,.sc-btn,.ib,.nav a,.card,.seg button,.sc-code,.drop,.sc-box,summa
 /* ===== bilah bawah (HP), melayang ===== */
 #tabs{display:none}
 @media(max-width:719px){
-  #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;position:fixed;left:16px;right:16px;max-width:340px;margin:0 auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:25;background:var(--bgf);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:var(--bw) solid var(--edge);border-radius:20px;padding:5px;box-shadow:var(--float)}
-  #tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;border-radius:15px;color:var(--mut);text-decoration:none;font-size:.7rem;font-weight:500;line-height:1.1;min-width:0;white-space:nowrap;transition:background .15s,color .15s}
-  #tabs svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-  #tabs a[aria-current=page]{color:var(--fg);background:var(--bg3)}
+  #tabs{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:4px;position:fixed;left:12px;right:12px;max-width:460px;margin:0 auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:25;background:var(--bgf);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:var(--bw) solid var(--edge);border-radius:24px;padding:6px;box-shadow:var(--float)}
+  #tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 2px 8px;border-radius:18px;border:var(--bw) solid transparent;color:var(--mut);text-decoration:none;font-size:.72rem;font-weight:500;line-height:1.1;min-width:0;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+  #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #tabs a[aria-current=page]{color:var(--fg);background:var(--bg3);border-color:var(--line2)}
+  #tabs a[aria-current=page] svg{color:var(--ac)}
   #tabs a:active{background:var(--bg3)}
-  main{padding-bottom:104px}
-  footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  main{padding-bottom:112px}
+  footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 }

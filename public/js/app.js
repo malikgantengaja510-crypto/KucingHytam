@@ -34,7 +34,8 @@
   document.getElementById('nav').innerHTML = navItems.map(link).join('');
   document.getElementById('navi').innerHTML = infoItems.map(link).join('');
   document.getElementById('fl').innerHTML = infoItems.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
-  const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker', IC.wave]];
+  const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story', IC.film], ['/stiker-suara', 'Stiker', IC.wave], ...(CFG.qrisImage ? [['/dukung', 'Dukung', IC.heart]] : [])];
+  document.getElementById('tabs').style.setProperty('--n', tabItems.length);
   document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
   document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
 
@@ -75,35 +76,39 @@
     ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   // Gaya bagian Dukung dibawa bersama halamannya supaya selalu tampil, walau app.css di cache masih versi lama.
-  const SUP_CSS = `<style>.sup{display:flex;flex-direction:column;gap:16px;padding:22px;border:var(--bw) solid var(--edge);border-radius:14px;background:var(--bg2)}
+  const SUP_CSS = `<style>
+.sup{display:flex;flex-direction:column;gap:16px;padding:22px;border:var(--bw) solid var(--edge);border-radius:14px;background:var(--bg2)}
 .sup h2{font-size:1.3rem;font-weight:600}
 .sup p{margin:8px 0 0;color:var(--mut);max-width:52ch}
-.qc{position:relative;max-width:400px;margin:28px auto 0;padding:28px 22px 22px;border:var(--bw) solid var(--edge);border-radius:22px;background:radial-gradient(120% 80% at 50% 0%,rgba(251,191,36,.14),transparent 60%),var(--bg2);text-align:center;display:grid;gap:16px;justify-items:center}
-:root[data-theme=light] .qc{background:radial-gradient(120% 80% at 50% 0%,rgba(183,121,31,.14),transparent 60%),var(--bg2)}
-.qc-cat img{display:block;width:72px;height:72px;margin-top:-62px;padding:8px;border-radius:50%;background:var(--bg);border:var(--bw) solid var(--edge)}
-.qc-top{display:flex;flex-direction:column;gap:2px}
-.qc-k{font:700 1.5rem var(--serif);letter-spacing:.18em;color:var(--ac)}
-.qc-s{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.qc-box{position:relative;width:100%;max-width:300px;padding:14px;border-radius:18px;background:linear-gradient(145deg,rgba(251,191,36,.35),rgba(251,191,36,.05));box-shadow:0 0 36px rgba(251,191,36,.12)}
+@media(min-width:720px){.sup{flex-direction:row;align-items:center;justify-content:space-between}}
+.qc{position:relative;width:100%;max-width:380px;margin:60px auto 0;padding:0 20px 18px;border:var(--bw) solid var(--edge);border-radius:24px;background:radial-gradient(120% 70% at 50% 0%,rgba(251,191,36,.13),transparent 62%),var(--bg2);text-align:center;display:grid;justify-items:center;gap:16px}
+:root[data-theme=light] .qc{background:radial-gradient(120% 70% at 50% 0%,rgba(183,121,31,.14),transparent 62%),var(--bg2)}
+.qc-cat img{display:block;width:76px;height:76px;margin-top:-38px;padding:9px;border-radius:50%;background:var(--bg);border:var(--bw) solid var(--edge)}
+.qc-top{display:grid;gap:4px}
+.qc-k{font:700 1.35rem/1 var(--serif);letter-spacing:.22em;text-indent:.22em;color:var(--ac)}
+.qc-s{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.qc-box{position:relative;width:100%;max-width:280px;padding:12px}
 .qc-box .c{position:absolute;width:26px;height:26px;border:3px solid var(--ac);pointer-events:none}
-.qc-box .tl{top:-5px;left:-5px;border-right:0;border-bottom:0;border-top-left-radius:14px}
-.qc-box .tr{top:-5px;right:-5px;border-left:0;border-bottom:0;border-top-right-radius:14px}
-.qc-box .bl{bottom:-5px;left:-5px;border-right:0;border-top:0;border-bottom-left-radius:14px}
-.qc-box .br{bottom:-5px;right:-5px;border-left:0;border-top:0;border-bottom-right-radius:14px}
-.qc-img{position:relative;overflow:hidden;border-radius:10px;background:#fff;line-height:0}
+.qc-box .tl{top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:12px}
+.qc-box .tr{top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:12px}
+.qc-box .bl{bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:12px}
+.qc-box .br{bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:12px}
+.qc-img{position:relative;overflow:hidden;border-radius:10px;background:#fff;line-height:0;box-shadow:0 10px 36px rgba(251,191,36,.14)}
 .qc-img img{width:100%;height:auto;display:block}
-.qc-scan{position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);box-shadow:0 0 14px var(--ac);animation:qscan 3.2s ease-in-out infinite}
-@keyframes qscan{0%,100%{top:0;opacity:0}10%,90%{opacity:1}50%{top:calc(100% - 3px)}}
+.qc-scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--ac),transparent);opacity:.8;animation:qscan 3.4s ease-in-out infinite}
+@keyframes qscan{0%,100%{top:0;opacity:0}12%,88%{opacity:.85}50%{top:calc(100% - 2px)}}
 @media(prefers-reduced-motion:reduce){.qc-scan{display:none}}
-.qc-n{display:grid;gap:2px}
-.qc-n b{font:600 1.15rem var(--serif)}
-.qc-n span{color:var(--mut);font-size:.88rem;letter-spacing:.04em}
-.qc-h{margin:0;color:var(--mut);font-size:.9rem;max-width:30ch}
-.qc-a{display:flex;gap:10px;width:100%;flex-wrap:wrap}
-.qc-a .b{flex:1 1 140px}
-.qc-c{font-size:.88rem;color:var(--mut)}
-.qc-c:hover{color:var(--fg)}
-@media(min-width:720px){.sup{flex-direction:row;align-items:center;justify-content:space-between}}</style>`;
+.qc-n{display:grid;gap:8px;justify-items:center}
+.qc-n b{font:600 1.1rem/1.2 var(--serif)}
+.qc-n span{padding:4px 12px;border:var(--bw) solid var(--edge);border-radius:999px;background:var(--bg3);color:var(--mut);font-size:.78rem;letter-spacing:.06em}
+.qc-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin:0;padding:0;list-style:none}
+.qc-st li{display:grid;gap:6px;justify-items:center;font-size:.8rem;line-height:1.3;color:var(--mut)}
+.qc-st i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:var(--bw) solid var(--ac);color:var(--ac);font:600 .78rem/1 var(--serif);font-style:normal}
+.qc-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.qc-a .b{padding:12px 8px;font-size:.95rem}
+.qc-c{width:100%;padding-top:14px;border-top:var(--bw) solid var(--line);font-size:.85rem;color:var(--mut);text-decoration:none}
+.qc-c:hover{color:var(--fg);text-decoration:underline}
+</style>`;
   const pages = {
     '/': {
       title: 'Beranda',
@@ -121,12 +126,12 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
     '/dukung': {
       title: 'Dukung',
       html: () => `${SUP_CSS}<div class="pg"><h1>Dukung ${esc(CFG.name)}</h1><p class="lead">Semua alat di sini gratis dan tanpa iklan. Kalau terasa berguna, traktir jajan si pembuat lewat QRIS. Setiap dukungan, sekecil apa pun, jadi alasan buat terus menambah fitur baru.</p>
-<div class="qc"><div class="qc-cat"><img src="/cat.svg" alt="" width="84" height="84"></div>
+<div class="qc"><div class="qc-cat"><img src="/cat.svg" alt="" width="76" height="76"></div>
 <div class="qc-top"><span class="qc-k">QRIS</span><span class="qc-s">Satu QRIS untuk semua</span></div>
 <div class="qc-box"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
 <div class="qc-img"><img src="${esc(CFG.qrisImage)}" alt="Kode QRIS ${esc(CFG.qrisName)}" width="400" height="400" decoding="async" style="max-width:100%;height:auto"><span class="qc-scan"></span></div></div>
 <div class="qc-n"><b>${esc(CFG.qrisName)}</b><span>NMID ${esc(CFG.qrisNmid)}</span></div>
-<p class="qc-h">Scan pakai aplikasi bank atau e-wallet berlogo QRIS, isi nominal sesukamu, lalu bayar.</p>
+<ol class="qc-st"><li><i>1</i>Buka bank atau e-wallet</li><li><i>2</i>Scan, isi nominal</li><li><i>3</i>Bayar, makasih!</li></ol>
 <div class="qc-a"><a class="b w" href="${esc(CFG.qrisImage)}" download="qris-${esc(CFG.name.toLowerCase())}.png">Simpan QRIS</a><button type="button" class="b" id="cpn">Salin NMID</button></div>
 <a class="qc-c" href="${esc(CFG.contactUrl)}" target="_blank" rel="noopener noreferrer">Sudah transfer? Kabari lewat WhatsApp</a></div></div>`,
       after: () => {
