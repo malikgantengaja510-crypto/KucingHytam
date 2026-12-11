@@ -68,7 +68,7 @@
     ['Berapa batas ukuran file?', 'Story Clean: video sampai 100 MB, foto sampai 50 MB. Stiker Suara: media sampai 50 MB, audio maksimal 5 menit, potongan video maksimal 25 detik.'],
     ['Unggahan terputus di tengah jalan?', 'Video besar diunggah per bagian 4 MB, jadi unggahan yang terputus bisa disambung. Ulangi dari halaman alatnya.'],
     ['Muncul pesan pembatasan?', 'Setiap alat dibatasi 15 kode per jam untuk tiap alamat IP. Coba lagi beberapa saat kemudian.'],
-    ['Kenapa stiker suara datang dua pesan?', 'Stiker WhatsApp tidak bisa memuat suara di dalam berkasnya. Bot mengirim stikernya dulu, lalu suaranya sebagai pesan suara. Animasi stiker dibatasi 10 detik.']
+    ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
   ];
   const updates = [
     ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]

@@ -16,7 +16,7 @@ api/_rate.js       pembatas laju per IP
 api/_http.js       penjaga satu-asal, kode akses opsional, pembaca body
 api/_bot.js        kunci bot + denyut bot (lampu "online" di web)
 bot/storyclean.js  plugin bot: .sty / kode STY-XXXXXX (dari zip kamu, alamat diganti ke situs ini)
-bot/stikersuara.js plugin bot: .stc / kode STC-XXXXXX (baru; ffmpeg -> stiker WebP + pesan suara)
+bot/stikersuara.js plugin bot alternatif (mandiri). Bot KucingHytam yang sudah ada memakai plugins/sticker/stc.js
 tests/             29 tes (node --test)
 vercel.json  package.json  .env.example
 ```
@@ -37,7 +37,7 @@ Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" memb
 
 ## Pasang plugin bot
 
-1. Salin `bot/storyclean.js` dan `bot/stikersuara.js` ke folder plugin bot (format sama dengan plugin Ichigo/OURIN kamu). Server bot butuh **ffmpeg + ffprobe**.
+1. Untuk bot KucingHytam: ganti `plugins/tools/storyclean.js` (dari `bot/storyclean.js`) dan `plugins/sticker/stc.js` (versi yang sudah dipatch, lihat paket patch bot). `bot/stikersuara.js` hanya untuk bot lain yang belum punya plugin stiker suara. Server bot butuh **ffmpeg + ffprobe**.
 2. Env di server bot:
    - `KUCING_SITE` = alamat situs, mis. `https://kucinghytam.vercel.app` (tanpa garis miring di akhir)
    - `STC_BOT_KEY` = sama persis dengan di Vercel
@@ -48,11 +48,11 @@ Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" memb
 
 ## Status langsung
 
-Setelah kode dibuat, halaman memeriksa `?a=progress` tiap 3 detik (berhenti saat tab disembunyikan atau status akhir). Server menandai `waiting` saat kode dibuat dan `processing` saat bot mengambil kode; plugin bot melaporkan antrean (`queued` + urutan), tahap, `done`, dan `failed` lewat `POST ?a=progress`. **Plugin bot harus diperbarui** (`bot/storyclean.js` dan `bot/stikersuara.js`) agar antrean dan status selesai muncul di web. Tanpa itu web tetap jalan, hanya menampilkan "menunggu" lalu "diproses". Lampu status bot di beranda diperbarui tiap 10 detik.
+Setelah kode dibuat, halaman memeriksa `?a=progress` tiap 3 detik (berhenti saat tab disembunyikan atau status akhir). Server menandai `waiting` saat kode dibuat dan `processing` saat bot mengambil kode; plugin bot melaporkan antrean (`queued` + urutan), tahap, `done`, dan `failed` lewat `POST ?a=progress`. **Plugin bot harus diperbarui** (`plugins/tools/storyclean.js` dan `plugins/sticker/stc.js`) agar antrean dan status selesai muncul di web. Tanpa itu web tetap jalan, hanya menampilkan "menunggu" lalu "diproses". Lampu status bot di beranda diperbarui tiap 10 detik.
 
 ## Catatan penting
 
-- **Suara stiker**: stiker WhatsApp tidak bisa memuat suara di dalam berkasnya. Bot mengirim stiker, lalu suaranya sebagai pesan suara (opus) tepat sesudahnya. Animasi stiker dibatasi 10 detik (ukuran stiker WhatsApp maks ±500 KB); suara tetap memakai durasi penuh potongan.
+- **Suara stiker**: plugin `stc.js` di bot memakai pustaka saudio2, jadi bot mengirim satu stiker yang membawa suaranya. Animasi stiker dibatasi sekitar 8 detik dan ukurannya dijaga di bawah ±500 KB. (`bot/stikersuara.js` yang mandiri mengirim stiker lalu pesan suara, dan animasinya 10 detik.)
 - Kode berlaku 10 menit, sekali pakai. File unggahan dihapus 10 menit setelah kode dibuat (jadwal di Redis, dibersihkan oleh bot tiap menit dan cron harian `vercel.json`).
 - Batas: video 100 MB (Story Clean), media Stiker Suara 50 MB, audio maks 5 menit, 15 kode per jam per IP.
 - Tidak ada login/akun. Perlindungan: batas laju per IP, pengecekan jenis berkas dari isinya, hanya alamat Blob milik sendiri yang diterima, kunci bot lewat header.
