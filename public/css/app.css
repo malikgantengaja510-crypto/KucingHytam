@@ -134,9 +134,22 @@ details p{margin:0 0 16px;color:var(--mut)}
 .kv span{color:var(--mut)}
 .kv b[data-v=ok]{color:var(--ok)}.kv b[data-v=no]{color:var(--bad)}.kv b[data-v=mid]{color:var(--amber)}
 
-footer{max-width:1040px;width:100%;margin:0 auto;padding:22px 20px 32px;border-top:var(--bw) solid var(--edge);color:var(--mut);font-size:.88rem;display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between}
+footer{max-width:1040px;width:100%;margin:56px auto 0;padding:32px 20px 36px;border-top:var(--bw) solid var(--edge);color:var(--mut);font-size:.9rem;display:grid;gap:22px}
+.ft-brand{display:flex;align-items:center;gap:14px}
+.ft-brand img{width:44px;height:44px;border-radius:12px;flex:none}
+.ft-brand div{display:grid;gap:2px;min-width:0}
+.ft-brand b{font:600 1.15rem/1.2 var(--serif);color:var(--fg)}
+.ft-brand span{line-height:1.45}
+.ft-act{display:flex;gap:10px;flex-wrap:wrap}
+.ft-act .b{flex:1 1 140px;padding:11px 16px;font-size:.95rem;color:var(--fg)}
+.ft-act .b.w{color:var(--btnfg)}
+.ft-c{margin:0;padding-top:18px;border-top:var(--bw) solid var(--line);font-size:.8rem;text-align:center;color:var(--mut)}
+@media(min-width:720px){footer{grid-template-columns:1fr auto;align-items:center}.ft-act{justify-content:flex-end;flex-wrap:nowrap}.ft-act .b{flex:none}.fl{grid-column:1/-1}.ft-c{grid-column:1/-1}}
 footer a{text-decoration:none;font-weight:500}footer a:hover,footer a[aria-current=page]{color:var(--fg)}
-.fl{display:flex;flex-wrap:wrap;gap:6px 18px}
+.fl{display:flex;flex-wrap:wrap;gap:8px}
+.fl a{padding:7px 14px;border:var(--bw) solid var(--edge);border-radius:999px;background:var(--bg2);font-size:.85rem;transition:background .15s,border-color .15s}
+.fl a:hover{background:var(--bg3);border-color:var(--hov)}
+.fl a[aria-current=page]{background:var(--bg3);border-color:var(--hov);color:var(--fg)}
 
 /* ===== halaman tool ===== */
 .tool{max-width:600px;margin:24px auto 0}
@@ -258,6 +271,6 @@ button,.b,.btn,.sc-btn,.ib,.nav a,.card,.seg button,.sc-code,.drop,.sc-box,summa
   #tabs a[aria-current=page]{color:var(--fg);background:var(--bg3);border-color:var(--line2)}
   #tabs a[aria-current=page] svg{color:var(--ac)}
   #tabs a:active{background:var(--bg3)}
-  main{padding-bottom:112px}
+  main{padding-bottom:8px}
   footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 }

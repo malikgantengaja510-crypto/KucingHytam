@@ -33,10 +33,11 @@
   const link = ([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`;
   document.getElementById('nav').innerHTML = navItems.map(link).join('');
   document.getElementById('navi').innerHTML = infoItems.map(link).join('');
-  document.getElementById('fl').innerHTML = infoItems.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
+  document.getElementById('fl').innerHTML = infoItems.filter(([h]) => h !== '/dukung').map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
   const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story', IC.film], ['/stiker-suara', 'Stiker', IC.wave], ...(CFG.qrisImage ? [['/dukung', 'Dukung', IC.heart]] : [])];
   document.getElementById('tabs').style.setProperty('--n', tabItems.length);
   document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
+  document.getElementById('fa').innerHTML = `<a class="b" href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Komunitas</a>` + (CFG.qrisImage ? `<a class="b w" href="#/dukung">${svg(IC.heart)}Dukung</a>` : '');
   document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
 
   /* ---------- status server dan bot ---------- */
@@ -132,8 +133,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
 <div class="qc-img"><img src="${esc(CFG.qrisImage)}" alt="Kode QRIS ${esc(CFG.qrisName)}" width="400" height="400" decoding="async" style="max-width:100%;height:auto"><span class="qc-scan"></span></div></div>
 <div class="qc-n"><b>${esc(CFG.qrisName)}</b><span>NMID ${esc(CFG.qrisNmid)}</span></div>
 <ol class="qc-st"><li><i>1</i>Buka bank atau e-wallet</li><li><i>2</i>Scan, isi nominal</li><li><i>3</i>Bayar, makasih!</li></ol>
-<div class="qc-a"><a class="b w" href="${esc(CFG.qrisImage)}" download="qris-${esc(CFG.name.toLowerCase())}.png">Simpan QRIS</a><button type="button" class="b" id="cpn">Salin NMID</button></div>
-<a class="qc-c" href="${esc(CFG.contactUrl)}" target="_blank" rel="noopener noreferrer">Sudah transfer? Kabari lewat WhatsApp</a></div></div>`,
+<div class="qc-a"><a class="b w" href="${esc(CFG.qrisImage)}" download="qris-${esc(CFG.name.toLowerCase())}.png">Simpan QRIS</a><button type="button" class="b" id="cpn">Salin NMID</button></div></div></div>`,
       after: () => {
         const bt = document.getElementById('cpn'); if (!bt) return;
         bt.onclick = async () => {
