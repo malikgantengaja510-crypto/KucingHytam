@@ -48,16 +48,16 @@
     paintStatus();
   }
   function pillState() {
-    if (ST.fail) return ['off', 'server tidak terjangkau'];
-    if (!ST.data) return ['', 'memeriksa status...'];
-    if (ST.data.botOnline) return ['on', CFG.name.toLowerCase() + ' online'];
-    return ['half', 'web online, bot belum terdeteksi'];
+    if (ST.fail) return ['off', 'Server tidak terjangkau'];
+    if (!ST.data) return ['', 'Memeriksa status...'];
+    if (ST.data.botOnline) return ['on', 'Bot online'];
+    return ['half', 'Bot belum terdeteksi'];
   }
   function paintStatus() {
     const [s, t] = pillState();
     document.querySelectorAll('[data-pill]').forEach((p) => { p.dataset.s = s; p.querySelector('span:last-child').textContent = t; });
   }
-  const pill = () => `<div class="pill" data-pill data-s=""><span class="dot"></span><span>memeriksa status...</span></div>`;
+  const pill = () => `<div class="pill" data-pill data-s=""><span class="dot"></span><span>Memeriksa status...</span></div>`;
 
   /* ---------- halaman ---------- */
   const faq = [
