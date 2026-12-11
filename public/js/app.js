@@ -1,0 +1,205 @@
+/* Cangkang situs: tema, menu samping, router hash, halaman. */
+(function () {
+  const root = document.documentElement, view = document.getElementById('view');
+  const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim'), openBtn = document.getElementById('mn');
+  const P = CFG.prefix;
+
+  /* ---------- tema ---------- */
+  const tc = () => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = root.dataset.theme === 'light' ? '#f7f7f8' : '#0a0a0b'; };
+  tc();
+  document.getElementById('th').onclick = () => {
+    const n = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = n; tc();
+    try { localStorage.setItem('kh-theme', n); } catch (e) { /* abaikan */ }
+  };
+
+  /* ---------- menu samping ---------- */
+  function menu(on) {
+    drawer.classList.toggle('on', on); scrim.classList.toggle('on', on);
+    drawer.setAttribute('aria-hidden', on ? 'false' : 'true'); openBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    view.inert = on; document.body.style.overflow = on ? 'hidden' : '';
+    if (on) document.getElementById('mc').focus(); else if (document.activeElement && drawer.contains(document.activeElement)) openBtn.focus();
+  }
+  openBtn.onclick = () => menu(true);
+  document.getElementById('mc').onclick = () => menu(false);
+  scrim.onclick = () => menu(false);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('on')) menu(false); });
+  const navItems = [
+    ['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker Suara', IC.wave]
+  ];
+  const infoItems = [
+    ['/tentang', 'Tentang', IC.info], ...(CFG.qrisImage ? [['/dukung', 'Dukung', IC.heart]] : []), ['/bantuan', 'Bantuan', IC.help], ['/privasi', 'Privasi', IC.shield], ['/syarat', 'Syarat', IC.file]
+  ];
+  const link = ([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`;
+  document.getElementById('nav').innerHTML = navItems.map(link).join('');
+  document.getElementById('navi').innerHTML = infoItems.map(link).join('');
+  document.getElementById('fl').innerHTML = infoItems.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
+  const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story Clean', IC.film], ['/stiker-suara', 'Stiker', IC.wave]];
+  document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
+  document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
+
+  /* ---------- status server dan bot ---------- */
+  const ST = { data: null, fail: false };
+  async function loadStatus() {
+    try { const r = await fetch('/api/upload?a=status', { cache: 'no-store' }); const j = await r.json(); ST.data = j && j.ok ? j : null; ST.fail = !ST.data; }
+    catch (e) { ST.data = null; ST.fail = true; }
+    paintStatus();
+  }
+  function pillState() {
+    if (ST.fail) return ['off', 'server tidak terjangkau'];
+    if (!ST.data) return ['', 'memeriksa status...'];
+    if (ST.data.botOnline) return ['on', CFG.name.toLowerCase() + ' online'];
+    return ['half', 'web online, bot belum terdeteksi'];
+  }
+  function paintStatus() {
+    const [s, t] = pillState();
+    document.querySelectorAll('[data-pill]').forEach((p) => { p.dataset.s = s; p.querySelector('span:last-child').textContent = t; });
+  }
+  const pill = () => `<div class="pill" data-pill data-s=""><span class="dot"></span><span>memeriksa status...</span></div>`;
+
+  /* ---------- halaman ---------- */
+  const faq = [
+    ['Apakah gratis?', 'Ya. Tidak ada biaya per pemakaian dan tidak perlu akun.'],
+    ['Berapa lama kode berlaku?', 'Sepuluh menit, dan hanya bisa dipakai sekali. Setelah itu file yang kamu unggah ikut dihapus dari server.'],
+    ['Apakah video saya dikompres?', 'Story Clean menjaga kualitas dan ukuran file sedekat mungkin dengan aslinya. Bila format aslinya tidak aman untuk WhatsApp, bot mengubahnya ke H.264 dengan bitrate yang sama.'],
+    ['Kenapa harus lewat bot?', 'Pengolahan memakai ffmpeg di server bot, lalu hasilnya dikirim langsung ke chat WhatsApp kamu supaya bisa dijadikan status atau dikirim ke teman.'],
+    ['Kode tidak dikenali bot?', 'Pastikan kode lengkap (awalan STY- atau STC- lalu 6 karakter), belum lewat 10 menit, dan belum pernah dipakai. Bila ragu, buat kode baru.'],
+    ['Bot tidak membalas?', 'Lihat lampu status di beranda. Bila bot belum terdeteksi online, tunggu beberapa menit lalu kirim ulang kodenya selama masih berlaku.'],
+    ['Berapa batas ukuran file?', 'Story Clean: video sampai 100 MB, foto sampai 50 MB. Stiker Suara: media sampai 50 MB, audio maksimal 5 menit, potongan video maksimal 25 detik.'],
+    ['Unggahan terputus di tengah jalan?', 'Video besar diunggah per bagian 4 MB, jadi unggahan yang terputus bisa disambung. Ulangi dari halaman alatnya.'],
+    ['Muncul pesan pembatasan?', 'Setiap alat dibatasi 15 kode per jam untuk tiap alamat IP. Coba lagi beberapa saat kemudian.'],
+    ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
+  ];
+  const updates = [
+    ['12 Desember 2026', ['Halaman baru: Dukung, berisi QRIS buat traktir jajan si pembuat.', 'Tombol Dukung di beranda dan menu.']],
+    ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
+  ];
+  // Gaya bagian Dukung dibawa bersama halamannya supaya selalu tampil, walau app.css di cache masih versi lama.
+  const SUP_CSS = `<style>.sup{display:flex;flex-direction:column;gap:16px;padding:22px;border:var(--bw) solid var(--edge);border-radius:14px;background:var(--bg2)}
+.sup h2{font-size:1.3rem;font-weight:600}
+.sup p{margin:8px 0 0;color:var(--mut);max-width:52ch}
+.qc{position:relative;max-width:400px;margin:28px auto 0;padding:28px 22px 22px;border:var(--bw) solid var(--edge);border-radius:22px;background:radial-gradient(120% 80% at 50% 0%,rgba(251,191,36,.14),transparent 60%),var(--bg2);text-align:center;display:grid;gap:16px;justify-items:center}
+:root[data-theme=light] .qc{background:radial-gradient(120% 80% at 50% 0%,rgba(183,121,31,.14),transparent 60%),var(--bg2)}
+.qc-cat img{display:block;width:72px;height:72px;margin-top:-62px;padding:8px;border-radius:50%;background:var(--bg);border:var(--bw) solid var(--edge)}
+.qc-top{display:flex;flex-direction:column;gap:2px}
+.qc-k{font:700 1.5rem var(--serif);letter-spacing:.18em;color:var(--ac)}
+.qc-s{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.qc-box{position:relative;width:100%;max-width:300px;padding:14px;border-radius:18px;background:linear-gradient(145deg,rgba(251,191,36,.35),rgba(251,191,36,.05));box-shadow:0 0 36px rgba(251,191,36,.12)}
+.qc-box .c{position:absolute;width:26px;height:26px;border:3px solid var(--ac);pointer-events:none}
+.qc-box .tl{top:-5px;left:-5px;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.qc-box .tr{top:-5px;right:-5px;border-left:0;border-bottom:0;border-top-right-radius:14px}
+.qc-box .bl{bottom:-5px;left:-5px;border-right:0;border-top:0;border-bottom-left-radius:14px}
+.qc-box .br{bottom:-5px;right:-5px;border-left:0;border-top:0;border-bottom-right-radius:14px}
+.qc-img{position:relative;overflow:hidden;border-radius:10px;background:#fff;line-height:0}
+.qc-img img{width:100%;height:auto;display:block}
+.qc-scan{position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);box-shadow:0 0 14px var(--ac);animation:qscan 3.2s ease-in-out infinite}
+@keyframes qscan{0%,100%{top:0;opacity:0}10%,90%{opacity:1}50%{top:calc(100% - 3px)}}
+@media(prefers-reduced-motion:reduce){.qc-scan{display:none}}
+.qc-n{display:grid;gap:2px}
+.qc-n b{font:600 1.15rem var(--serif)}
+.qc-n span{color:var(--mut);font-size:.88rem;letter-spacing:.04em}
+.qc-h{margin:0;color:var(--mut);font-size:.9rem;max-width:30ch}
+.qc-a{display:flex;gap:10px;width:100%;flex-wrap:wrap}
+.qc-a .b{flex:1 1 140px}
+.qc-c{font-size:.88rem;color:var(--mut)}
+.qc-c:hover{color:var(--fg)}
+@media(min-width:720px){.sup{flex-direction:row;align-items:center;justify-content:space-between}}</style>`;
+  const pages = {
+    '/': {
+      title: 'Beranda',
+      html: () => `<section class="hero">${pill()}
+<h1>Status HD dan Stiker Bersuara, Tanpa Ribet.</h1>
+<p class="lead">Unggah file dari browser, ambil kodenya, lalu kirim ke bot <b>${esc(CFG.name)}</b> di WhatsApp. Hasilnya dibalas bot langsung di chat.</p>
+<div class="cta"><a class="b w" href="#/story-clean">Mulai Sekarang</a><a class="b" href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Bergabung Komunitas</a></div></section>
+<section class="sec"><h2>Dua alat, satu bot</h2><div class="cards">
+<a class="card c1" href="#/story-clean"><h3>Story Clean</h3><p>Video atau foto jadi siap status tanpa turun kualitas.</p><ul><li>Video sampai 100 MB, tanpa batas durasi</li><li>Ukuran dan kualitas dijaga seperti aslinya</li><li>Unggahan bisa disambung bila sinyal putus</li></ul><span class="go">Buka Story Clean</span></a>
+<a class="card c2" href="#/stiker-suara"><h3>Stiker Suara</h3><p>Stiker dari video, GIF, atau foto, lengkap dengan suaranya.</p><ul><li>Bentuk persegi, membulat, atau bulat</li><li>Potong video sampai 25 detik dan atur zoom</li><li>Suara dari video atau file MP3</li></ul><span class="go">Buka Stiker Suara</span></a></div></section>
+<section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti <code>STY-8K4M2P</code> atau <code>STC-8K4M2P</code>.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
+${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka? Traktir jajan dong</h2><p>${esc(CFG.name)} gratis dan dirawat sendirian. Dukunganmu bikin update berikutnya makin semangat dibuat.</p></div><a class="b w" href="#/dukung">${svg(IC.heart)}Dukung via QRIS</a></div></section>` : ''}
+<section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`
+    },
+    '/dukung': {
+      title: 'Dukung',
+      html: () => `${SUP_CSS}<div class="pg"><h1>Dukung ${esc(CFG.name)}</h1><p class="lead">Semua alat di sini gratis dan tanpa iklan. Kalau terasa berguna, traktir jajan si pembuat lewat QRIS. Setiap dukungan, sekecil apa pun, jadi alasan buat terus menambah fitur baru.</p>
+<div class="qc"><div class="qc-cat"><img src="/cat.svg" alt="" width="84" height="84"></div>
+<div class="qc-top"><span class="qc-k">QRIS</span><span class="qc-s">Satu QRIS untuk semua</span></div>
+<div class="qc-box"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+<div class="qc-img"><img src="${esc(CFG.qrisImage)}" alt="Kode QRIS ${esc(CFG.qrisName)}" width="400" height="400" decoding="async" style="max-width:100%;height:auto"><span class="qc-scan"></span></div></div>
+<div class="qc-n"><b>${esc(CFG.qrisName)}</b><span>NMID ${esc(CFG.qrisNmid)}</span></div>
+<p class="qc-h">Scan pakai aplikasi bank atau e-wallet berlogo QRIS, isi nominal sesukamu, lalu bayar.</p>
+<div class="qc-a"><a class="b w" href="${esc(CFG.qrisImage)}" download="qris-${esc(CFG.name.toLowerCase())}.png">Simpan QRIS</a><button type="button" class="b" id="cpn">Salin NMID</button></div>
+<a class="qc-c" href="${esc(CFG.contactUrl)}" target="_blank" rel="noopener noreferrer">Sudah transfer? Kabari lewat WhatsApp</a></div></div>`,
+      after: () => {
+        const bt = document.getElementById('cpn'); if (!bt) return;
+        bt.onclick = async () => {
+          try { await navigator.clipboard.writeText(CFG.qrisNmid); bt.textContent = 'Tersalin'; } catch (e) { bt.textContent = CFG.qrisNmid; }
+          setTimeout(() => { bt.textContent = 'Salin NMID'; }, 1800);
+        };
+      }
+    },
+    '/tentang': {
+      title: 'Tentang',
+      html: () => `<div class="pg doc"><h1>Tentang</h1><p class="lead">${esc(CFG.name)} adalah situs pendamping bot WhatsApp untuk membuat status HD dan stiker bersuara.</p>
+<h2>Apa yang ada di sini</h2><p>Dua alat: <b>Story Clean</b> untuk video atau foto siap status tanpa turun kualitas, dan <b>Stiker Suara</b> untuk membuat stiker dari video, GIF, atau foto lengkap dengan suaranya.</p>
+<h2>Cara kerjanya</h2><p>Kamu mengunggah file di web, lalu web memberi sebuah kode. Kirim kode itu ke bot ${esc(CFG.name)} di WhatsApp, dan bot membalas hasilnya langsung di chat.</p>
+<h2>Prinsip</h2><ul><li>Gratis dan tanpa akun.</li><li>File yang diunggah dihapus otomatis 10 menit setelah kode dibuat.</li><li>Kualitas dan ukuran file dijaga sedekat mungkin dengan aslinya.</li></ul>
+<h2>Komunitas</h2><p>Kabar terbaru ada di <a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">saluran WhatsApp</a>.</p></div>`
+    },
+    '/bantuan': {
+      title: 'Bantuan',
+      html: () => `<div class="pg doc"><h1>Bantuan</h1><p class="lead">Cara pakai dan jawaban untuk hal yang paling sering ditanyakan.</p>
+<h2>Story Clean</h2><ol><li>Buka halaman Story Clean, pilih video (maks 100 MB) atau foto (maks 50 MB).</li><li>Tekan Lanjutkan, lalu tunggu unggahan selesai.</li><li>Salin kode <code>STY-XXXXXX</code> atau ketuk tombol WhatsApp.</li><li>Kirim kode ke bot, atau pakai perintah <code>${P}sty STY-XXXXXX</code>. Cek antrean dengan <code>${P}sty antrean</code>.</li></ol>
+<h2>Stiker Suara</h2><ol><li>Pilih video, GIF, atau foto (maks 50 MB).</li><li>Atur zoom, bentuk, dan geser gambar. Untuk video, pilih bagian yang dipotong (maks 25 detik).</li><li>Pilih suara: suara asli video, atau tambah audio MP3, M4A, atau WAV. Foto dan GIF wajib memakai audio.</li><li>Tekan Buat stiker suara, lalu kirim kode <code>STC-XXXXXX</code> ke bot.</li></ol>
+<h2>Pertanyaan yang sering muncul</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`
+    },
+    '/privasi': {
+      title: 'Privasi',
+      html: () => `<div class="pg doc"><h1>Privasi</h1><p class="lead">Ringkasan apa yang diproses saat kamu memakai ${esc(CFG.name)}. Diperbarui 11 Desember 2026.</p>
+<h2>Data yang diproses</h2><ul><li>File yang kamu unggah (video, foto, GIF, audio) beserta pengaturan potong, zoom, dan bentuk.</li><li>Kode yang dibuat untuk file itu.</li><li>Alamat IP, hanya untuk membatasi 15 kode per jam per alat.</li><li>Nomor WhatsApp pengirim kode, yang terlihat oleh bot agar hasilnya bisa dibalas ke chat kamu.</li></ul>
+<h2>Penyimpanan dan penghapusan</h2><p>File disimpan sementara di penyimpanan Vercel Blob, dan data kode di Upstash Redis. Kode berlaku 10 menit dan hanya bisa dipakai sekali. File dihapus otomatis 10 menit setelah kode dibuat.</p>
+<h2>Di browser kamu</h2><p>Situs hanya menyimpan pilihan tema terang atau gelap di penyimpanan lokal browser. Tidak ada akun, dan situs ini tidak memuat skrip analitik atau iklan.</p>
+<h2>Pihak ketiga</h2><ul><li>Font dimuat dari Google Fonts, jadi Google dapat melihat alamat IP kamu saat halaman dibuka.</li><li>Penyedia hosting dapat mencatat log teknis standar server.</li><li>Pengiriman hasil memakai WhatsApp, yang punya kebijakan privasinya sendiri.</li></ul>
+<h2>Perubahan</h2><p>Bila ada perubahan penting pada halaman ini, tanggal pembaruan di atas ikut diubah.</p></div>`
+    },
+    '/syarat': {
+      title: 'Syarat',
+      html: () => `<div class="pg doc"><h1>Syarat</h1><p class="lead">Ketentuan memakai ${esc(CFG.name)}. Dengan memakai situs dan bot ini, kamu setuju dengan syarat berikut. Diperbarui 11 Desember 2026.</p>
+<h2>Pemakaian</h2><p>Layanan gratis dan disediakan apa adanya. Kamu bertanggung jawab atas file yang kamu unggah dan cara kamu memakai hasilnya.</p>
+<h2>Konten</h2><ul><li>Unggah hanya file milikmu, atau file yang kamu berhak memakainya.</li><li>Dilarang mengunggah konten ilegal, konten seksual yang melibatkan anak, atau konten yang melanggar hak orang lain.</li><li>Dilarang menyalahgunakan layanan, misalnya membanjiri kode atau mencoba menembus pembatasan.</li></ul>
+<h2>Batasan layanan</h2><ul><li>Kode berlaku 10 menit, sekali pakai, dan file dihapus otomatis setelahnya.</li><li>Ada batas ukuran file dan 15 kode per jam per alamat IP untuk tiap alat.</li><li>Bot atau situs bisa sewaktu-waktu tidak tersedia, dan kami tidak menjamin hasil selalu berhasil atau tersedia terus-menerus.</li></ul>
+<h2>Hak kami</h2><p>Kami dapat membatasi atau menghentikan akses bila ada penyalahgunaan, serta mengubah layanan dan syarat ini sewaktu-waktu. Tanggal pembaruan di atas menunjukkan versi terbaru.</p></div>`
+    }
+  };
+
+  function toolPage(id) {
+    const t = KH.tools.find((x) => x.id === id);
+    return { title: t.name, html: () => `<div class="pg" data-t="${esc(t.id)}"><h1>${esc(t.name)}</h1><p class="lead">${esc(t.desc)}</p><div class="tool" id="tool">${t.html()}</div></div>`, after: () => t.init(document.getElementById('tool')) };
+  }
+  KH.tools.forEach((t) => { pages['/' + t.id] = toolPage(t.id); });
+
+  /* ---------- router ---------- */
+  function route() {
+    clearInterval(KH._tt); clearInterval(KH._pt);
+    let p = (location.hash || '#/').slice(1) || '/';
+    if (p.length > 1) p = p.replace(/\/+$/, '');
+    const pg = pages[p] || pages['/'];
+    if (!pages[p]) history.replaceState(null, '', '#/');
+    view.innerHTML = typeof pg.html === 'function' ? pg.html() : pg.html;
+    document.title = (pg.title === 'Beranda' ? CFG.name : pg.title + ' | ' + CFG.name);
+    const cur = pages[p] ? p : '/';
+    document.querySelectorAll('#fl a').forEach((a) => (a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    document.querySelectorAll('#tabs a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    document.querySelectorAll('#nav a, #navi a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    if (drawer.classList.contains('on')) menu(false);
+    scrollTo(0, 0);
+    if (pg.after) pg.after();
+    paintStatus();
+    view.focus({ preventScroll: true });
+  }
+  addEventListener('hashchange', route);
+  route();
+  loadStatus();
+  // Status bot diperbarui tiap 10 detik selama tab terlihat, dan langsung saat tab dibuka lagi.
+  setInterval(() => { if (!document.hidden) loadStatus(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadStatus(); });
+})();
