@@ -42,7 +42,7 @@ function ttlTick(el, ttl, suf) {
   KH._tt = setInterval(f, 1000);
 }
 // Pantau status kode secara langsung (polling 3 detik, berhenti saat tab disembunyikan atau status akhir).
-const PG_TXT = { waiting: 'Menunggu kode dikirim ke bot', queued: 'Masuk antrean', processing: 'Sedang diproses', done: 'Selesai. Cek chat WhatsApp kamu.', failed: 'Gagal diproses. Buat kode baru.', expired: 'Kode sudah kedaluwarsa. Buat kode baru.' };
+const PG_TXT = { load: 'Memeriksa status kode', waiting: 'Menunggu kode dikirim ke bot', queued: 'Masuk antrean', processing: 'Sedang diproses', done: 'Selesai. Cek chat WhatsApp kamu.', failed: 'Gagal diproses. Buat kode baru.', expired: 'Kode sudah kedaluwarsa. Buat kode baru.' };
 const PG_STG = { unduh: 'mengunduh file', baca: 'membaca file', encode: 'menjernihkan video', proses: 'membuat stiker', kirim: 'mengirim hasil' };
 function watchCode(el, code, ttlEl) {
   clearInterval(KH._pt);
@@ -56,19 +56,19 @@ function watchCode(el, code, ttlEl) {
     if (j.s === 'processing' && PG_STG[j.stage]) t += ': ' + PG_STG[j.stage];
     el.dataset.s = j.s;
     el.querySelector('span').textContent = t;
-    if (j.s !== 'waiting' && ttlEl) { clearInterval(KH._tt); ttlEl.textContent = ''; } // kode sudah dipakai, hitung mundur tidak relevan
+    if (j.s !== 'waiting' && j.s !== 'load' && ttlEl) { clearInterval(KH._tt); ttlEl.textContent = ''; } // kode sudah dipakai, hitung mundur tidak relevan
   };
   const tick = async () => {
     if (document.hidden) return;
     try {
       const r = await fetch('/api/upload?a=progress&code=' + encodeURIComponent(code), { cache: 'no-store' });
       const j = await r.json();
-      if (!j || !j.ok) return;
+      if (!j || !j.ok) { if (el.dataset.s === 'load') paint({ s: 'waiting' }); return; }
       paint(j);
       if (j.s === 'done' || j.s === 'failed' || j.s === 'expired') clearInterval(KH._pt);
-    } catch (e) { /* abaikan, coba lagi di putaran berikut */ }
+    } catch (e) { if (el.dataset.s === 'load') paint({ s: 'waiting' }); /* sisanya dicoba lagi di putaran berikut */ }
   };
-  paint({ s: 'waiting' });
+  paint({ s: 'load' });
   tick();
   KH._pt = setInterval(tick, 3000);
 }

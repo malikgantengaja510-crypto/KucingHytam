@@ -71,7 +71,7 @@
     ['Kenapa stiker suara datang dua pesan?', 'Stiker WhatsApp tidak bisa memuat suara di dalam berkasnya. Bot mengirim stikernya dulu, lalu suaranya sebagai pesan suara. Animasi stiker dibatasi 10 detik.']
   ];
   const updates = [
-    ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang dan sedikit lebih besar.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
+    ['11 Desember 2026', ['Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   const pages = {
     '/': {
@@ -83,7 +83,7 @@
 <section class="sec"><h2>Dua alat, satu bot</h2><div class="cards">
 <a class="card c1" href="#/story-clean"><h3>Story Clean</h3><p>Video atau foto jadi siap status tanpa turun kualitas.</p><ul><li>Video sampai 100 MB, tanpa batas durasi</li><li>Ukuran dan kualitas dijaga seperti aslinya</li><li>Unggahan bisa disambung bila sinyal putus</li></ul><span class="go">Buka Story Clean</span></a>
 <a class="card c2" href="#/stiker-suara"><h3>Stiker Suara</h3><p>Stiker dari video, GIF, atau foto, lengkap dengan suaranya.</p><ul><li>Bentuk persegi, membulat, atau bulat</li><li>Potong video sampai 25 detik dan atur zoom</li><li>Suara dari video atau file MP3</li></ul><span class="go">Buka Stiker Suara</span></a></div></section>
-<section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti STY-8K4M2P atau STC-8K4M2P.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
+<section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti <code>STY-8K4M2P</code> atau <code>STC-8K4M2P</code>.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
 <section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`
     },
     '/tentang': {
