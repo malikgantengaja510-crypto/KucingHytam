@@ -27,7 +27,7 @@ const pluginConfig = {
 
 const run = promisify(execFile)
 // Env: KUCING_SITE, STC_BOT_KEY, STC_TMP_DIR, STC_MAX_ANIM (detik animasi stiker, default 10), STC_MAX_QUEUE
-const BASE = String(process.env.KUCING_SITE || 'https://kucinghytam.vercel.app').replace(/\/+$/, '')
+const BASE = String(process.env.KUCING_SITE || 'https://kucinghytam.biz.id').replace(/\/+$/, '')
 // JANGAN pakai folder 'tmp'/'temp': pembersih temp bot menghapusnya di tengah proses.
 const TMP_BASE = process.env.STC_TMP_DIR || path.join(process.cwd(), 'data', 'stc-work')
 const MAX_ANIM = Math.min(25, Math.max(2, Number(process.env.STC_MAX_ANIM) || 10))

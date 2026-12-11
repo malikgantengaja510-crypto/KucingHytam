@@ -7,7 +7,8 @@ Tampilan gelap minimalis (garis tipis, satu aksen, tanpa bayangan keras) dengan 
 ## Isi proyek
 
 ```
-public/            situs statis (index.html, css/app.css, js/*.js, config.js, cat.svg, logo.svg)
+public/            situs statis (index.html, 404.html, css/app.css, js/*.js, config.js, cat.svg, logo.svg)
+                   metadata: og-image.png, apple-touch-icon.png, icon-*.png, site.webmanifest, robots.txt, sitemap.xml
 api/upload.js      satu-satunya fungsi serverless (router unggahan, token, status, ?sty=, ?stc=)
 api/_sty.js        Story Clean: kode STY-XXXXXX, jadwal hapus file 10 menit
 api/_stc.js        Stiker Suara: kode STC-XXXXXX, validasi pengaturan potong/zoom/bentuk
@@ -31,6 +32,12 @@ vercel.json  package.json  .env.example
 
 Tanpa Redis, kode hanya disimpan di memori satu instance dan akan hilang/tidak terbaca antar-instance. Itu cukup untuk uji lokal saja.
 
+## Domain dan SEO
+
+Alamat `https://kucinghytam.biz.id` dipakai di `public/index.html` (canonical, og:url, og:image, twitter:image), `public/robots.txt`, dan `public/sitemap.xml`. **Ganti** bila domainnya berubah. Pratinjau link di WhatsApp/Facebook memakai `public/og-image.png` (1200x630) dan baru terbaca bila alamat gambarnya bisa dibuka publik.
+
+Situs memakai router hash (`#/tentang`, dst.), jadi mesin pencari hanya mengindeks beranda. Itu sebabnya sitemap hanya berisi satu alamat.
+
 ## Ubah pengaturan situs
 
 Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" membuka chat dengan kode sudah terisi), tautan grup (opsional, bila diisi tombol membuka grup), tautan komunitas, kontak pemilik, dan awalan perintah.
@@ -39,7 +46,7 @@ Semua di `public/config.js`: nomor bot (tombol "Kirim kode ke bot WhatsApp" memb
 
 1. Untuk bot KucingHytam: ganti `plugins/tools/storyclean.js` (dari `bot/storyclean.js`) dan `plugins/sticker/stc.js` (versi yang sudah dipatch, lihat paket patch bot). `bot/stikersuara.js` hanya untuk bot lain yang belum punya plugin stiker suara. Server bot butuh **ffmpeg + ffprobe**.
 2. Env di server bot:
-   - `KUCING_SITE` = alamat situs, mis. `https://kucinghytam.vercel.app` (tanpa garis miring di akhir)
+   - `KUCING_SITE` = alamat situs, mis. `https://kucinghytam.biz.id` (tanpa garis miring di akhir)
    - `STC_BOT_KEY` = sama persis dengan di Vercel
    - Opsional Stiker Suara: `STC_MAX_ANIM` (detik animasi stiker, bawaan 10), `STC_MAX_QUEUE`, `STC_TMP_DIR`
 3. Agar kode tanpa awalan (cukup kirim `STY-8K4M2P` / `STC-8K4M2P`) dikenali, panggil dari `handler.js` bot, sama seperti pola `handleStyCode` yang sudah ada:

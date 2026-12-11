@@ -92,8 +92,8 @@ export async function sendRawVideo(sock, chat, m, buf, { caption, file, dir, sec
     }
 }
 
-// Alamat website KucingHytam. Atur lewat env KUCING_SITE (contoh: https://kucinghytam.vercel.app), tanpa garis miring di akhir.
-const BASE = String(process.env.KUCING_SITE || 'https://kucinghytam.vercel.app').replace(/\/+$/, '')
+// Alamat website KucingHytam. Atur lewat env KUCING_SITE (contoh: https://kucinghytam.biz.id), tanpa garis miring di akhir.
+const BASE = String(process.env.KUCING_SITE || 'https://kucinghytam.biz.id').replace(/\/+$/, '')
 const CODE_RE = /\bSTY-[2-9A-HJKMNP-Z]{6}\b/i
 const LV = { ringan: [1.03, 1.05, 0.4], sedang: [1.07, 1.12, 0.8], kuat: [1.12, 1.2, 1.2] }
 // Mode KUALITAS ASLI (default): video TIDAK dikompres ulang dan ukuran MB hasil dijaga sama dengan file asli.
