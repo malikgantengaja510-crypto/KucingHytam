@@ -2,7 +2,7 @@
 
 Website dua alat: **Story Clean** (video/foto HD siap status) dan **Stiker Suara** (stiker dari video/GIF/foto plus suaranya).
 Alurnya: **browser unggah file → server membuat KODE → kode dikirim ke bot WhatsApp → bot mengambil kode lewat API, mengolah dengan ffmpeg, dan membalas hasilnya.**
-Tampilan bertema gelap (bilah atas, menu samping, hero besar) dengan tombol ganti tema terang/gelap.
+Tampilan bergaya neobrutalism modern (garis tebal, bayangan keras, warna aksen per alat) dengan tombol ganti tema terang/gelap.
 
 ## Isi proyek
 
@@ -27,7 +27,7 @@ vercel.json  package.json  .env.example
 2. Di tab **Storage**, buat **Blob** dan hubungkan ke proyek (mengisi `BLOB_READ_WRITE_TOKEN` otomatis).
 3. Buat **Upstash Redis** dari Marketplace dan hubungkan (mengisi `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN`).
 4. Tambah env `STC_BOT_KEY` = kata sandi acak panjang (nilai yang sama dipasang di server bot). Opsional: `ACCESS_CODE` bila ingin membatasi pembuatan kode.
-5. Deploy. Buka halaman **Bot** di situs untuk melihat status penyimpanan, Redis, dan denyut bot.
+5. Deploy. Status situs dan denyut bot terlihat lewat lampu di beranda, dan lewat `GET /api/upload?a=status`.
 
 Tanpa Redis, kode hanya disimpan di memori satu instance dan akan hilang/tidak terbaca antar-instance. Itu cukup untuk uji lokal saja.
 
