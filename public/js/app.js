@@ -5,7 +5,7 @@
   const P = CFG.prefix;
 
   /* ---------- tema ---------- */
-  const tc = () => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = root.dataset.theme === 'light' ? '#efeefc' : '#0f0f12'; };
+  const tc = () => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = root.dataset.theme === 'light' ? '#f7f7f8' : '#0a0a0b'; };
   tc();
   document.getElementById('th').onclick = () => {
     const n = root.dataset.theme === 'light' ? 'dark' : 'light';

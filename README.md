@@ -2,7 +2,7 @@
 
 Website dua alat: **Story Clean** (video/foto HD siap status) dan **Stiker Suara** (stiker dari video/GIF/foto plus suaranya).
 Alurnya: **browser unggah file → server membuat KODE → kode dikirim ke bot WhatsApp → bot mengambil kode lewat API, mengolah dengan ffmpeg, dan membalas hasilnya.**
-Tampilan bergaya neobrutalism modern (garis tebal, bayangan keras, warna aksen per alat) dengan tombol ganti tema terang/gelap.
+Tampilan gelap minimalis (garis tipis, satu aksen, tanpa bayangan keras) dengan tombol ganti tema terang/gelap.
 
 ## Isi proyek
 
