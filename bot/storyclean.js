@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { title, box, ok, bad, queued, bar, mbText } from '../src/ui.js'
 
 const pluginConfig = {
     name: 'storyclean',
@@ -388,13 +389,13 @@ async function enqueue(m, sock, code) {
     const chat = m.chat || m.jid
     const sender = m.sender || chat
     resumeDelete(sock)
-    if (active.has(code)) return m.reply('⏳ *KODE SUDAH MASUK*\n\n> Kode itu sudah ada di antrean atau sedang diproses.')
-    if (queue.filter(j => j.sender === sender).length >= PER_USER) return m.reply(`⏳ *ANTREANMU PENUH*\n\n> Maksimal *${PER_USER}* kode per orang dalam antrean. Tunggu salah satunya selesai.`)
-    if (queue.length >= MAX_QUEUE) return m.reply(`⏳ *ANTREAN PENUH*\n\n> Sudah ada *${queue.length}* kode menunggu. Kirim kodenya lagi sebentar lagi (kode berlaku 10 menit).`)
+    if (active.has(code)) return m.reply(queued('KODE SUDAH MASUK', 'Kode itu sudah ada di antrean atau sedang diproses.'))
+    if (queue.filter(j => j.sender === sender).length >= PER_USER) return m.reply(queued('ANTREANMU PENUH', `Maksimal *${PER_USER}* kode per orang dalam antrean.`, 'Tunggu salah satunya selesai.'))
+    if (queue.length >= MAX_QUEUE) return m.reply(queued('ANTREAN PENUH', `Sudah ada *${queue.length}* kode menunggu.`, 'Kirim kodenya lagi sebentar lagi (kode berlaku 10 menit).'))
     const chk = await claim(code)
     if (!chk.ok) {
         try { await m.react('❌') } catch {}
-        return m.reply(`❌ *GAGAL*\n\n> ${chk.error}`)
+        return m.reply(bad('GAGAL', chk.error))
     }
     if (active.has(code)) return
     active.add(code)
@@ -405,7 +406,7 @@ async function enqueue(m, sock, code) {
     report(code, 'queued', { pos, eta: pos > 1 ? wait : 0 })
     if (pos > 1) {
         try { await m.react('📥') } catch {}
-        scheduleDelete(sock, chat, await m.reply(`📥 *MASUK ANTREAN*\n\n> Posisimu: *${pos}*\n> Perkiraan tunggu: *${waitText(wait)}*\n> Bot memproses bergiliran. Hasil dikirim saat gilirannya tiba.`))
+        scheduleDelete(sock, chat, await m.reply(queued('MASUK ANTREAN', `Posisimu: *${pos}*`, `Perkiraan tunggu: *${waitText(wait)}*`, 'Bot memproses bergiliran. Hasil dikirim saat gilirannya tiba.')))
     }
     pump()
 }
@@ -434,21 +435,20 @@ async function handler(m, { sock }, forcedCode) {
     const p = m.prefix || '.'
     const cmd = m.command || 'sty'
     if (!forcedCode && /^(antrean|queue|status)$/i.test(String((m.args || [])[0] || ''))) {
-        return m.reply(`📥 *ANTREAN STORY CLEAN*\n\n> Sedang diproses: *${running.size}* dari *${WORKERS}* jalur\n> Menunggu: *${queue.length}* dari maks *${MAX_QUEUE}*`)
+        return m.reply(queued('ANTREAN STORY CLEAN', `Sedang diproses: *${running.size}* dari *${WORKERS}* jalur`, `Menunggu: *${queue.length}* dari maks *${MAX_QUEUE}*`))
     }
     const text = [(m.args || []).join(' '), m.quoted?.text, m.quoted?.body].filter(Boolean).join(' ')
     const code = (forcedCode || CODE_RE.exec(text)?.[0] || '').toUpperCase() || undefined
 
     if (!code) {
         return m.reply(
-            `✦ *STORY CLEAN* ✦\n` +
-            `> Perjelas video atau foto jadi HD untuk status.\n\n` +
-            `╭─「 *CARA PAKAI* 」\n` +
-            `│ ◦ Buka ${BASE.replace(/^https?:\/\//, '')}/#/story-clean\n` +
-            `│ ◦ Pilih file, tekan Lanjutkan, salin kodenya\n` +
-            `│ ◦ Kirim \`${p}${cmd} STY-XXXXXX\` di sini\n` +
-            `│ ◦ Cek antrean: \`${p}${cmd} antrean\`\n` +
-            `╰───────────────`,
+            title('STORY CLEAN', 'Video atau foto jernih, siap jadi status.') + '\n\n' +
+            box('CARA PAKAI', [
+                `Buka ${BASE.replace(/^https?:\/\//, '')}/#/story-clean`,
+                'Pilih file dan tampilannya, tekan Lanjutkan, lalu salin kodenya',
+                `Kirim \`${p}${cmd} STY-XXXXXX\` di sini, atau kodenya saja`
+            ], { numbered: true }) + '\n\n' +
+            box('PILIHAN', ['*Asli*: tanpa kompres, kualitas dan ukuran dijaga', '*HD*: lebih tajam dan bersih', '*Penuh 9:16*: pas layar status (blur atau potong)', `Cek antrean: \`${p}${cmd} antrean\``]),
         )
     }
     return enqueue(m, sock, code)
@@ -456,11 +456,11 @@ async function handler(m, { sock }, forcedCode) {
 
 // ===== Loading hidup =====
 const STG = { unduh: ['📥', 'Mengunduh file', 5, 25, 6], baca: ['🔍', 'Membaca file', 25, 30, 3], encode: ['🎞', 'Menjernihkan video', 30, 90, 20], kirim: ['📤', 'Mengirim hasil', 90, 99, 10] }
-const BAR = (p) => { const n = Math.max(0, Math.min(10, Math.round(p / 10))); return '▰'.repeat(n) + '▱'.repeat(10 - n) }
-function loadText(p, stage, tick, done, info) {
-    if (done) return `✅ *Proses selesai*\n\n${BAR(100)} *100%*\n> ✨ Hasil HD sudah dikirim`
+const BAR = bar
+function loadText(p, stage, tick, done, info, noun = 'video') {
+    if (done) return `✅ *SELESAI*\n\n${BAR(100)} *100%*\n> ✨ Hasilnya sudah dikirim`
     const [ic, label] = STG[stage] || STG.unduh
-    return `${['⏳', '⌛'][tick % 2]} *Memproses Video*\n\n${BAR(p)} *${p}%*\n> ${ic} ${label}${'.'.repeat(tick % 4)}${info ? `\n> 📦 ${info}` : ''}`
+    return `${['⏳', '⌛'][tick % 2]} *MEMPROSES ${noun.toUpperCase()}*\n\n${BAR(p)} *${p}%*\n> ${ic} ${label.replace('video', noun)}${'.'.repeat(tick % 4)}${info ? `\n> 📦 ${info}` : ''}`
 }
 
 // Kirim & edit langsung lewat relayMessage (tidak lewat m.reply / sendMessage)
@@ -474,7 +474,7 @@ const editText = (sock, chat, key, text) => sock.relayMessage(chat, {
     protocolMessage: { key, type: 14, editedMessage: { extendedTextMessage: { text } }, timestampMs: Date.now() }
 }, { additionalAttributes: { edit: '1' } })
 
-function makeLoader(sock, chat, first) {
+function makeLoader(sock, chat, first, noun = 'video') {
     const key = keyOf(chat, first)
     if (!key) console.error('[storyclean] loader: key pesan tidak ketemu:', first)
     let stage = 'unduh', since = Date.now(), tau = STG.unduh[4], tick = 0, shown = 5, finished = false
@@ -505,7 +505,7 @@ function makeLoader(sock, chat, first) {
         shown = Math.max(shown, Math.min(hi, p))
         return shown
     }
-    const timer = setInterval(() => { if (finished) return; tick++; edit(loadText(pct(), stage, tick, false, info)) }, 3000)
+    const timer = setInterval(() => { if (finished) return; tick++; edit(loadText(pct(), stage, tick, false, info, noun)) }, 3000)
     timer.unref?.()
     return {
         set(name, durSec) { if (!STG[name] || finished) return; stage = name; since = Date.now(); frac = null; info = ''; tau = name === 'encode' ? Math.max(8, (durSec || 15) * 1.2) : STG[name][4] },
@@ -540,9 +540,10 @@ async function processJob(m, sock, code) {
             try { await m.react('❌') } catch {}
             return say(`❌ *GAGAL*\n\n> ${j?.error || 'Kode tidak bisa dibaca.'}`)
         }
-        const first = await sendText(sock, chat, m, loadText(5, 'unduh', 0))
+        const noun = j.kind === 'image' ? 'foto' : 'video'
+        const first = await sendText(sock, chat, m, loadText(5, 'unduh', 0, false, '', noun))
         msgs.push(first)
-        loader = makeLoader(sock, chat, first)
+        loader = makeLoader(sock, chat, first, noun)
         { const setStage = loader.set; loader.set = (n, d) => { report(code, 'processing', { stage: n }); return setStage(n, d) } }
 
         await fs.mkdir(TMP_BASE, { recursive: true })
@@ -613,7 +614,7 @@ async function processJob(m, sock, code) {
 
         const who = String(m.sender || '').split('@')[0].split(':')[0]
         const mentions = m.sender ? [m.sender] : []
-        const baseCap = (n, t) => `HD- StoryClean${t > 1 ? ` (${n}/${t})` : ''}${who ? `\n👤 @${who}` : ''}`
+        const baseCap = (n, t) => `✦ *STORY CLEAN*${t > 1 ? ` (${n}/${t})` : ''} ✦${who ? `\n> 👤 @${who}` : ''}`
 
         loader.set('encode', dur)
         const dbg = []
@@ -662,7 +663,7 @@ async function processJob(m, sock, code) {
                 usedFit = ''; usedHD = false
                 await run('ffmpeg', argsImage({ sh }, src, out), { timeout: 120000 })
             }
-            const imgCap = `${baseCap(1, 1)}${usedFit ? `\n📐 Pas layar 9:16 (${usedFit === 'crop' ? 'potong' : 'blur'})` : FITSEL ? '\n📐 Pas layar gagal, ukuran asli' : ''}${usedHD ? '\n✨ HD' : ''}`
+            const imgCap = `${baseCap(1, 1)}\n${usedHD ? '\n✨ HD' : ''}${usedFit ? `\n📐 Pas layar 9:16 (${usedFit === 'crop' ? 'potong' : 'blur'})` : FITSEL ? '\n⚠️ Pas layar gagal, dikirim ukuran asli' : ''}`
             msgs.push(await sock.sendMessage(chat, { image: await fs.readFile(out), caption: imgCap, mentions }, { quoted: m }))
             await loader.done()
             try { await m.react('✅') } catch {}
@@ -716,8 +717,8 @@ async function processJob(m, sock, code) {
                 const same = done.videoCopy && !trim
                 dbg.push(`mode asli: ${done.videoCopy ? 'salin tanpa encode ulang' : (done.hd ? `HD: encode H.264 CRF ${HD_CRF} (maks ${done.hdMax}k) + deblock/hqdn3d + unsharp${HD_HAS.cas ? ' + CAS' : ''}${Math.min(done.w, done.h) < 1080 ? ' + upscale 1080' : ''}` : `encode H.264 ${done.vb}k, ${TWO_PASS && !done.light ? '2-pass' : '1-pass'}`)}, audio ${done.hasAudio ? (done.audioCopy ? 'disalin' : `AAC ${done.ab}k`) : 'tidak ada'}, ${done.w}x${done.h}, asli ${mb(total_bytes)} MB -> hasil ${mb(buf.length)} MB`)
                 loader.set('kirim')
-                const fitTxt = done.fit ? ` · pas layar 9:16 (${done.fit === 'crop' ? 'potong' : 'blur'})` : done.fitFailed ? ' · pas layar gagal, ukuran asli' : ''
-                const cap = `${baseCap(1, 1)}\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : done.hd ? `${mb(buf.length)} MB · HD (asli ${mb(total_bytes)} MB)` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}${fitTxt}`
+                const fitTxt = done.fit ? `\n📐 Pas layar 9:16 (${done.fit === 'crop' ? 'potong' : 'blur'})` : done.fitFailed ? '\n⚠️ Pas layar gagal, dikirim ukuran asli' : ''
+                const cap = `${baseCap(1, 1)}\n\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : done.hd ? `${mb(buf.length)} MB · HD (asli ${mb(total_bytes)} MB)` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}${fitTxt}`
                 await deliver(buf, cap, out, len, 'story-clean.mp4')
                 await loader.done()
                 if (DEBUG) { try { await say(`🛠 *DEBUG STORY CLEAN* (mode asli)\n\n> ${dbg.join('\n> ')}`) } catch {} }
