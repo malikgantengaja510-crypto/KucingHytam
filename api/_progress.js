@@ -38,6 +38,7 @@ async function update(code, s, extra = {}) {
   await write(code, {
     s,
     ...(s === 'queued' && Number.isInteger(pos) && pos > 0 && pos < 1000 ? { pos } : {}),
+    ...(s === 'queued' && Number.isFinite(Number(extra.eta)) && Number(extra.eta) >= 0 && Number(extra.eta) < 86400 ? { eta: Math.round(Number(extra.eta)) } : {}), // perkiraan tunggu (detik) dari bot
     ...(s === 'processing' && STAGES.includes(extra.stage) ? { stage: extra.stage } : {})
   });
   return true;
@@ -48,7 +49,7 @@ async function view(code) {
   const p = await read(code);
   if (!p) return { s: 'expired' };
   if (p.s === 'waiting' && p.exp && p.exp <= Date.now()) return { s: 'expired' };
-  return { s: p.s, pos: p.pos || null, stage: p.stage || null };
+  return { s: p.s, pos: p.pos || null, eta: p.eta || null, stage: p.stage || null };
 }
 const reset = () => mem.clear();
 

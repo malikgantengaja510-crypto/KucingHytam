@@ -162,7 +162,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
       html: () => `<div class="pg doc"><h1>Tentang</h1><p class="lead">${esc(CFG.name)} adalah situs pendamping bot WhatsApp untuk membuat status HD dan stiker bersuara.</p>
 <h2>Apa yang ada di sini</h2><p>Dua alat: <b>Story Clean</b> untuk video atau foto siap status tanpa turun kualitas, dan <b>Stiker Suara</b> untuk membuat stiker dari video, GIF, atau foto lengkap dengan suaranya.</p>
 <h2>Cara kerjanya</h2><p>Kamu mengunggah file di web, lalu web memberi sebuah kode. Kirim kode itu ke bot ${esc(CFG.name)} di WhatsApp, dan bot membalas hasilnya langsung di chat.</p>
-<h2>Prinsip</h2><ul><li>Gratis dan tanpa akun.</li><li>File yang diunggah dihapus otomatis 10 menit setelah kode dibuat.</li><li>Kualitas dan ukuran file dijaga sedekat mungkin dengan aslinya.</li></ul>
+<h2>Prinsip</h2><ul><li>Gratis dan tanpa akun.</li><li>File yang diunggah dihapus otomatis: 10 menit setelah kode dibuat, atau paling lama 10 menit setelah bot mengambilnya bila kamu sedang antre (maksimal 30 menit sejak kode dibuat).</li><li>Kualitas dan ukuran file dijaga sedekat mungkin dengan aslinya.</li></ul>
 <h2>Komunitas</h2><p>Kabar terbaru ada di <a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">saluran WhatsApp</a>.</p></div>`
     },
     '/bantuan': {
@@ -176,7 +176,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
       title: 'Privasi',
       html: () => `<div class="pg doc"><h1>Privasi</h1><p class="lead">Ringkasan apa yang diproses saat kamu memakai ${esc(CFG.name)}. Diperbarui 11 Desember 2026.</p>
 <h2>Data yang diproses</h2><ul><li>File yang kamu unggah (video, foto, GIF, audio) beserta pengaturan potong, zoom, dan bentuk.</li><li>Kode yang dibuat untuk file itu.</li><li>Alamat IP, hanya untuk membatasi 15 kode per jam per alat.</li><li>Nomor WhatsApp pengirim kode, yang terlihat oleh bot agar hasilnya bisa dibalas ke chat kamu.</li></ul>
-<h2>Penyimpanan dan penghapusan</h2><p>File disimpan sementara di penyimpanan Vercel Blob, dan data kode di Upstash Redis. Kode berlaku 10 menit dan hanya bisa dipakai sekali. File dihapus otomatis 10 menit setelah kode dibuat.</p>
+<h2>Penyimpanan dan penghapusan</h2><p>File disimpan sementara di penyimpanan Vercel Blob, dan data kode di Upstash Redis. Kode berlaku 10 menit dan hanya bisa dipakai sekali. Bila bot sedang antre, kode dan file ditahan sampai gilirannya tiba (maksimal 30 menit sejak kode dibuat), lalu file dihapus paling lama 10 menit setelah bot mengambilnya.</p>
 <h2>Di browser kamu</h2><p>Situs hanya menyimpan pilihan tema terang atau gelap di penyimpanan lokal browser. Tidak ada akun, dan situs ini tidak memuat skrip analitik atau iklan.</p>
 <h2>Pihak ketiga</h2><ul><li>Font dimuat dari Google Fonts, jadi Google dapat melihat alamat IP kamu saat halaman dibuka.</li><li>Penyedia hosting dapat mencatat log teknis standar server.</li><li>Pengiriman hasil memakai WhatsApp, yang punya kebijakan privasinya sendiri.</li></ul>
 <h2>Perubahan</h2><p>Bila ada perubahan penting pada halaman ini, tanggal pembaruan di atas ikut diubah.</p></div>`
@@ -186,7 +186,7 @@ ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka
       html: () => `<div class="pg doc"><h1>Syarat</h1><p class="lead">Ketentuan memakai ${esc(CFG.name)}. Dengan memakai situs dan bot ini, kamu setuju dengan syarat berikut. Diperbarui 11 Desember 2026.</p>
 <h2>Pemakaian</h2><p>Layanan gratis dan disediakan apa adanya. Kamu bertanggung jawab atas file yang kamu unggah dan cara kamu memakai hasilnya.</p>
 <h2>Konten</h2><ul><li>Unggah hanya file milikmu, atau file yang kamu berhak memakainya.</li><li>Dilarang mengunggah konten ilegal, konten seksual yang melibatkan anak, atau konten yang melanggar hak orang lain.</li><li>Dilarang menyalahgunakan layanan, misalnya membanjiri kode atau mencoba menembus pembatasan.</li></ul>
-<h2>Batasan layanan</h2><ul><li>Kode berlaku 10 menit, sekali pakai, dan file dihapus otomatis setelahnya.</li><li>Ada batas ukuran file dan 15 kode per jam per alamat IP untuk tiap alat.</li><li>Bot atau situs bisa sewaktu-waktu tidak tersedia, dan kami tidak menjamin hasil selalu berhasil atau tersedia terus-menerus.</li></ul>
+<h2>Batasan layanan</h2><ul><li>Kode berlaku 10 menit, sekali pakai, dan file dihapus otomatis setelahnya.</li><li>Ada batas ukuran file dan batas jumlah kode per jam per alamat IP untuk tiap alat.</li><li>Bot atau situs bisa sewaktu-waktu tidak tersedia, dan kami tidak menjamin hasil selalu berhasil atau tersedia terus-menerus.</li></ul>
 <h2>Hak kami</h2><p>Kami dapat membatasi atau menghentikan akses bila ada penyalahgunaan, serta mengubah layanan dan syarat ini sewaktu-waktu. Tanggal pembaruan di atas menunjukkan versi terbaru.</p></div>`
     }
   };

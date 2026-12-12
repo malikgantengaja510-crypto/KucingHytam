@@ -113,6 +113,24 @@ const HDR_TRC = new Set(['smpte2084', 'arib-std-b67'])
 const TONEMAP = 'zscale=t=linear:npl=1000,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p'
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 
+// Antrean banyak pengguna: WORKERS = berapa kode boleh jalan bersamaan (unduh, salin, dan kirim berjalan paralel),
+// ENCODERS = batas ffmpeg encode bersamaan (berat di CPU, jadi dibuat 1 supaya server kecil tidak tersengal).
+const WORKERS = clamp(Math.round(Number(process.env.STORY_WORKERS) || 2), 1, 6)
+const ENCODERS = clamp(Math.round(Number(process.env.STORY_ENCODERS) || 1), 1, 4)
+function makeSem(n) {
+    let free = n
+    const waiting = []
+    const next = () => { while (free > 0 && waiting.length) { free--; waiting.shift()() } }
+    return {
+        busy: () => free <= 0,
+        take: () => new Promise(res => {
+            waiting.push(() => { let done = false; res(() => { if (done) return; done = true; free++; next() }) })
+            next()
+        })
+    }
+}
+const encSem = makeSem(ENCODERS)
+
 // Periksa berkas hasil sebelum dikirim: harus H.264 8-bit (+ AAC bila ada audio) dan bisa didekode penuh tanpa galat.
 // Bila gagal, proses lanjut ke cara berikutnya (encode ulang) daripada mengirim video yang tidak bisa diputar di WhatsApp.
 function checkStreams(info) {
@@ -159,8 +177,11 @@ function planOriginal(info, srcBytes, opts = {}) {
     // HDR (iPhone HLG, HEVC 10-bit) TIDAK disalin lagi: banyak HP Android menolaknya ("Video ini tidak tersedia karena file video bermasalah"), jadi di-encode H.264 8-bit.
     const videoCopy = !hdr && ((codec === 'h264' && sdr8) || ((opts.keepHevc ?? KEEP_HEVC) && codec === 'hevc' && sdr8))
     const boost = opts.boost ?? BITRATE_X
+    // Rekaman HP sering disimpan miring (mis. 1280x720 + rotasi 90). ffmpeg memutarnya otomatis, jadi ukuran yang dipakai harus ukuran TAMPIL.
+    const rot = Math.abs(Number(v.tags?.rotate) || Number((v.side_data_list || []).find(x => x && x.rotation !== undefined)?.rotation) || 0) % 180
+    const [pw, ph] = rot === 90 ? [v.height, v.width] : [v.width, v.height]
     return {
-        codec, w: v.width, h: v.height, dur, hasAudio: !!a, achan: Number(a?.channels) || 0, hdr, videoCopy, tone: hdr ? 'zscale' : '',
+        codec, w: pw, h: ph, dur, hasAudio: !!a, achan: Number(a?.channels) || 0, hdr, videoCopy, tone: hdr ? 'zscale' : '',
         audioCopy: !a || AUDIO_COPY.has(String(a.codec_name || '')),
         vb: clamp(Math.round(vKbps * boost), 500, 60000),
         ab: clamp(aKbps || 160, 128, 256)
@@ -180,15 +201,47 @@ const HD_HAS = { pp: false, cas: false }
         HD_HAS.cas = /^\s*\S+\s+cas\s/m.test(stdout)
     } catch {}
 })()
-function hdFilters(plan) {
-    const f = []
-    if (HD_HAS.pp) f.push('pp=ha/va/dr') // buang blok (deblock) + cincin di sekitar tepi
-    f.push('hqdn3d=2:1.5:4:4')
-    const w = Number(plan.w) || 0, h = Number(plan.h) || 0, short = Math.min(w, h)
-    if (short >= 240 && short < 1080) f.push(w <= h ? 'scale=1080:-2:flags=lanczos+accurate_rnd' : 'scale=-2:1080:flags=lanczos+accurate_rnd') // sisi pendek jadi 1080
-    f.push('unsharp=7:7:1.3:5:5:0.5')
-    if (HD_HAS.cas) f.push('cas=0.7')
-    return f
+const even = (n) => Math.max(2, Math.round(n / 2) * 2)
+// Filter "pas layar status" 9:16. pre/post = daftar filter sebelum/sesudah. Hasilnya { vf } (satu rantai) atau { complex } (keluaran berlabel [v]).
+//  crop = isi penuh lalu potong tepi; blur = video utuh di tengah, latar versi blur dari gambar yang sama (blur dihitung di ukuran kecil supaya cepat).
+//  nearPortrait = sumber sudah hampir 9:16: cukup di-scale (tanpa latar blur).
+function fitGraph(fit, W, H, pre = [], post = [], nearPortrait = false, fmt = 'yuv420p') {
+    const P = pre.length ? pre.join(',') + ',' : ''
+    const T = post.length ? ',' + post.join(',') : ''
+    if (fit === 'crop' || nearPortrait) return { vf: `${P}scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1${T},format=${fmt}` }
+    const bw = even(W / 6), bh = even(H / 6)
+    return { complex: `[0:v:0]${P}split=2[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},scale=${bw}:${bh},boxblur=4:2,scale=${W}:${H},eq=brightness=-0.08[bg];[b]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1${T},format=${fmt}[v]` }
+}
+// Rantai filter video untuk satu rencana: tone-map HDR -> (HD: deblock + denoise) -> (pas layar | naik ke 1080) -> (HD: pertajam).
+function videoGraph(plan) {
+    const pre = []
+    if (plan.tone === 'zscale') pre.push(TONEMAP)
+    else if (plan.tone === 'plain') pre.push('format=yuv420p')
+    const post = []
+    if (plan.hd) {
+        if (HD_HAS.pp) pre.push('pp=ha/va/dr') // buang blok (deblock) + cincin di sekitar tepi
+        pre.push('hqdn3d=2:1.5:4:4')
+        post.push('unsharp=7:7:1.3:5:5:0.5')
+        if (HD_HAS.cas) post.push('cas=0.7')
+    }
+    if (plan.fit) return fitGraph(plan.fit, plan.fitW || 1080, plan.fitH || 1920, pre, post, !!plan.nearPortrait)
+    const f = [...pre]
+    if (plan.hd) {
+        const w = Number(plan.w) || 0, h = Number(plan.h) || 0, short = Math.min(w, h)
+        if (short >= 240 && short < 1080) f.push(w <= h ? 'scale=1080:-2:flags=lanczos+accurate_rnd' : 'scale=-2:1080:flags=lanczos+accurate_rnd') // sisi pendek jadi 1080
+    }
+    f.push(...post)
+    return { vf: f.join(',') }
+}
+// Terapkan pilihan pas layar ke rencana (murni, bisa dites). Lebar tampil sumber >= 1000 -> kanvas 1080x1920, kalau lebih sempit -> 720x1280
+// (video tegak 720x1280 tidak dinaikkan sia-sia; video mendatar 1280x720 atau 1920x1080 mengisi lebar 1080).
+function applyFit(plan, fit) {
+    const big = (Number(plan.w) || 0) >= 1000
+    const W = big ? 1080 : 720, H = big ? 1920 : 1280
+    const ar = plan.w && plan.h ? plan.w / plan.h : 0
+    Object.assign(plan, { fit, fitW: W, fitH: H, nearPortrait: Math.abs(ar - 9 / 16) < 0.02, videoCopy: false })
+    if (!plan.hd) plan.vb = clamp(Math.max(plan.vb || 0, W >= 1080 ? 5000 : 3000), 500, 16000)
+    return plan
 }
 
 // Argumen ffmpeg untuk satu rencana. pass: 0 = satu kali jalan, 1/2 = pass 1 (tanpa keluaran) / pass 2.
@@ -196,16 +249,15 @@ function argsOriginal(plan, src, out, o = {}) {
     const { start = 0, len = 0, trim = false, pass = 0, log = '', preset = PRESET, threads = THREADS } = o
     const a = ['-hide_banner', '-loglevel', 'error', '-y']
     if (trim) a.push('-ss', String(start), '-t', String(len))
-    a.push('-i', src, '-map', '0:v:0')
+    a.push('-i', src)
+    const g = plan.videoCopy ? null : videoGraph(plan)
+    if (g?.complex) a.push('-filter_complex', g.complex, '-map', '[v]')
+    else a.push('-map', '0:v:0')
     if (plan.hasAudio && plan.afix !== 'mute') a.push('-map', '0:a:0') // hanya video + audio utama: track data/timecode .mov membuat muxer MP4 gagal
     if (plan.videoCopy) a.push('-c:v', 'copy', ...(plan.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []))
     else {
         // HDR -> SDR: tone-map bila filter zscale ada ('zscale'), kalau tidak cukup ubah ke 8-bit dan beri tanda warna bt709 ('plain')
-        const vf = []
-        if (plan.tone === 'zscale') vf.push(TONEMAP)
-        else if (plan.tone === 'plain') vf.push('format=yuv420p')
-        if (plan.hd) vf.push(...hdFilters(plan))
-        if (vf.length) a.push('-vf', vf.join(','))
+        if (g.vf) a.push('-vf', g.vf)
         if (plan.tone) a.push('-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709')
         if (plan.hd) a.push('-c:v', 'libx264', '-preset', preset, '-threads', String(threads), '-profile:v', 'high', '-pix_fmt', 'yuv420p',
             '-crf', String(HD_CRF), '-maxrate', `${plan.hdMax}k`, '-bufsize', `${plan.hdMax * 2}k`)
@@ -220,13 +272,37 @@ function argsOriginal(plan, src, out, o = {}) {
     else if (plan.hasAudio) a.push(...(plan.audioCopy ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', `${plan.ab}k`]))
     return [...a, '-movflags', '+faststart', out]
 }
+// Foto: bawaan = naik ke minimal 1080 lebar + pertajam ringan. hd = denoise + lanczos + pertajam lebih kuat. fit = isi penuh 1080x1920 (blur/crop).
+function argsImage(o, src, out) {
+    const { fit = '', hd = false, sh = 0.6, fitW = 1080, fitH = 1920 } = o
+    const a = ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-frames:v', '1']
+    const pre = [], post = []
+    if (hd) { pre.push('hqdn3d=1.5:1.5:0:0'); post.push('unsharp=5:5:0.9:5:5:0.4'); if (HD_HAS.cas) post.push('cas=0.6') }
+    else post.push(`unsharp=5:5:${Math.max(0.6, sh)}`)
+    if (fit) {
+        const g = fitGraph(fit, fitW, fitH, pre, post, false, 'yuvj420p')
+        if (g.complex) a.push('-filter_complex', g.complex, '-map', '[v]')
+        else a.push('-vf', g.vf)
+    } else a.push('-vf', [...pre, `scale='max(iw,1080)':-2:flags=${hd ? 'lanczos' : 'bicubic'}`, ...post].join(','))
+    return [...a, '-q:v', '2', out]
+}
 const DEBUG = process.env.STORY_DEBUG === '1'
 // Antrean: video diproses satu per satu
 const MAX_QUEUE = Math.max(1, Number(process.env.STORY_QUEUE_MAX) || 10)
 const PER_USER = Math.max(1, Number(process.env.STORY_QUEUE_PER_USER) || 2)
 const queue = []
-const active = new Set()
-let running = false
+const active = new Set() // semua kode yang sedang antre atau diproses (mencegah dobel)
+const running = new Map() // kode -> biaya, hanya yang sedang diproses
+// Perkiraan waktu tunggu: tiap kode punya "biaya" (foto kecil, video salin = 1, HD / pas layar = berat). Detik per satuan biaya dipelajari dari kode yang sudah selesai.
+let unitSec = 30
+const costOf = (meta) => !meta ? 1 : meta.kind === 'image' ? 0.3 : (meta.format === 'hd' || (meta.fit && meta.fit !== 'none')) ? 3 : 1
+const learn = (sec, cost) => { unitSec = clamp(unitSec * 0.7 + (sec / Math.max(0.2, cost)) * 0.3, 3, 600) }
+function estimateWait(queueCosts, runningCosts, unit, workers) {
+    const ahead = queueCosts.reduce((t, c) => t + c, 0)
+    const going = runningCosts.reduce((t, c) => t + c * 0.5, 0) // yang sedang jalan dianggap separuh jalan
+    return Math.max(0, Math.round(((ahead + going) * unit) / Math.max(1, workers)))
+}
+const waitText = (sec) => sec < 60 ? 'kurang dari 1 menit' : `± ${Math.round(sec / 60)} menit`
 
 // Bersihkan folder sementara sisa restart/crash
 ;(async () => {
@@ -297,15 +373,15 @@ const report = (code, s, extra = {}) => {
     } catch {}
 }
 
-// Cek kode tanpa memakainya
-async function peek(code) {
+// Cek kode tanpa memakainya + minta server menahan kode dan file selama antre (?sty=claim). Server lama tanpa claim dianggap OK.
+async function claim(code) {
     try {
-        const r = await fetch(`${BASE}/api/upload?sty=peek&code=${code}`, { headers: botKey(), signal: AbortSignal.timeout(20000) })
+        const r = await fetch(`${BASE}/api/upload?sty=claim&code=${code}`, { headers: botKey(), signal: AbortSignal.timeout(20000) })
         const j = await r.json().catch(() => null)
-        if (j?.ok) return { ok: true }
-        if (/tidak dikenal/i.test(String(j?.error || ''))) return { ok: true }
+        if (j?.ok) return { ok: true, meta: j.meta || null }
+        if (/tidak dikenal/i.test(String(j?.error || ''))) return { ok: true, meta: null }
         return { ok: false, error: j?.error || 'Kode tidak bisa dibaca.' }
-    } catch { return { ok: true } }
+    } catch { return { ok: true, meta: null } }
 }
 
 async function enqueue(m, sock, code) {
@@ -315,42 +391,50 @@ async function enqueue(m, sock, code) {
     if (active.has(code)) return m.reply('⏳ *KODE SUDAH MASUK*\n\n> Kode itu sudah ada di antrean atau sedang diproses.')
     if (queue.filter(j => j.sender === sender).length >= PER_USER) return m.reply(`⏳ *ANTREANMU PENUH*\n\n> Maksimal *${PER_USER}* kode per orang dalam antrean. Tunggu salah satunya selesai.`)
     if (queue.length >= MAX_QUEUE) return m.reply(`⏳ *ANTREAN PENUH*\n\n> Sudah ada *${queue.length}* kode menunggu. Kirim kodenya lagi sebentar lagi (kode berlaku 10 menit).`)
-    const chk = await peek(code)
+    const chk = await claim(code)
     if (!chk.ok) {
         try { await m.react('❌') } catch {}
         return m.reply(`❌ *GAGAL*\n\n> ${chk.error}`)
     }
     if (active.has(code)) return
     active.add(code)
-    queue.push({ m, sock, code, sender })
-    const pos = queue.length + (running ? 1 : 0)
-    report(code, 'queued', { pos })
+    const cost = costOf(chk.meta)
+    const wait = estimateWait(queue.map(j => j.cost), [...running.values()], unitSec, WORKERS)
+    queue.push({ m, sock, code, sender, cost })
+    const pos = running.size >= WORKERS ? queue.length + 1 : 1
+    report(code, 'queued', { pos, eta: pos > 1 ? wait : 0 })
     if (pos > 1) {
         try { await m.react('📥') } catch {}
-        scheduleDelete(sock, chat, await m.reply(`📥 *MASUK ANTREAN*\n\n> Posisimu: *${pos}*\n> Bot memproses satu per satu. Hasil dikirim saat gilirannya tiba.`))
+        scheduleDelete(sock, chat, await m.reply(`📥 *MASUK ANTREAN*\n\n> Posisimu: *${pos}*\n> Perkiraan tunggu: *${waitText(wait)}*\n> Bot memproses bergiliran. Hasil dikirim saat gilirannya tiba.`))
     }
     pump()
 }
 
-async function pump() {
-    if (running) return
-    running = true
-    try {
-        while (queue.length) {
-            const job = queue.shift()
-            queue.forEach((j, i) => report(j.code, 'queued', { pos: i + 2 }))
+// Jalankan sampai WORKERS kode sekaligus. Tiap kode yang selesai langsung menarik kode berikutnya dari antrean.
+function pump() {
+    while (running.size < WORKERS && queue.length) {
+        const job = queue.shift()
+        running.set(job.code, job.cost)
+        const t0 = Date.now()
+        ;(async () => {
             try { await processJob(job.m, job.sock, job.code) }
             catch (e) { console.error('[storyclean] job', e) }
-            finally { active.delete(job.code) }
-        }
-    } finally { running = false }
+            finally {
+                active.delete(job.code)
+                running.delete(job.code)
+                learn((Date.now() - t0) / 1000, job.cost)
+                pump()
+            }
+        })()
+    }
+    queue.forEach((j, i) => report(j.code, 'queued', { pos: i + 2, eta: estimateWait(queue.slice(0, i).map(x => x.cost), [...running.values()], unitSec, WORKERS) }))
 }
 
 async function handler(m, { sock }, forcedCode) {
     const p = m.prefix || '.'
     const cmd = m.command || 'sty'
     if (!forcedCode && /^(antrean|queue|status)$/i.test(String((m.args || [])[0] || ''))) {
-        return m.reply(`📥 *ANTREAN STORY CLEAN*\n\n> Sedang diproses: *${running ? 1 : 0}*\n> Menunggu: *${queue.length}* dari maks *${MAX_QUEUE}*`)
+        return m.reply(`📥 *ANTREAN STORY CLEAN*\n\n> Sedang diproses: *${running.size}* dari *${WORKERS}* jalur\n> Menunggu: *${queue.length}* dari maks *${MAX_QUEUE}*`)
     }
     const text = [(m.args || []).join(' '), m.quoted?.text, m.quoted?.body].filter(Boolean).join(' ')
     const code = (forcedCode || CODE_RE.exec(text)?.[0] || '').toUpperCase() || undefined
@@ -431,6 +515,14 @@ function makeLoader(sock, chat, first) {
     }
 }
 
+// Tunggu giliran ffmpeg encode (maks ENCODERS bersamaan). Salin tanpa encode dan foto tidak perlu antre di sini.
+async function takeEncoder(loader, dur) {
+    if (encSem.busy()) loader.prog(0, 'menunggu giliran memproses')
+    const release = await encSem.take()
+    loader.set('encode', dur)
+    return release
+}
+
 async function processJob(m, sock, code) {
     const chat = m.chat || m.jid
     let dir
@@ -500,6 +592,8 @@ async function processJob(m, sock, code) {
         }
 
         const [c, s, sh] = LV[j.level] || LV.sedang
+        // Pas layar 9:16: dari web baru (j.fit), atau dari format lama 'blur'/'crop' (kini lewat jalur baru yang lebih tajam)
+        const FITSEL = j.fit === 'blur' || j.fit === 'crop' ? j.fit : (ORIGINAL && (j.format === 'blur' || j.format === 'crop') ? j.format : '')
         const fx = `eq=contrast=${c}:saturation=${s},unsharp=5:5:${sh},fps=30,format=yuv420p`
         const vf = j.format === 'crop'
             ? `[0:v]scale=720:1280:force_original_aspect_ratio=increase:flags=bicubic,crop=720:1280,${fx}[v]`
@@ -557,15 +651,26 @@ async function processJob(m, sock, code) {
 
         if (j.kind === 'image') {
             const out = path.join(dir, 'out.jpg')
-            await run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-frames:v', '1', '-vf', `scale='max(iw,1080)':-2:flags=bicubic,unsharp=5:5:${Math.max(0.6, sh)}`, '-q:v', '2', out], { timeout: 120000 })
-            msgs.push(await sock.sendMessage(chat, { image: await fs.readFile(out), caption: baseCap(1, 1), mentions }, { quoted: m }))
+            const imgHD = j.format === 'hd'
+            let usedFit = FITSEL, usedHD = imgHD
+            try {
+                await run('ffmpeg', argsImage({ fit: FITSEL, hd: imgHD, sh }, src, out), { timeout: 120000 })
+            } catch (e) {
+                if (!FITSEL && !imgHD) throw e
+                // Pas layar / HD gagal (mis. filter tidak ada): kirim hasil biasa daripada gagal total
+                console.error('[storyclean] foto pas layar/HD gagal, pakai cara biasa:', ffTail(e, 3))
+                usedFit = ''; usedHD = false
+                await run('ffmpeg', argsImage({ sh }, src, out), { timeout: 120000 })
+            }
+            const imgCap = `${baseCap(1, 1)}${usedFit ? `\n📐 Pas layar 9:16 (${usedFit === 'crop' ? 'potong' : 'blur'})` : FITSEL ? '\n📐 Pas layar gagal, ukuran asli' : ''}${usedHD ? '\n✨ HD' : ''}`
+            msgs.push(await sock.sendMessage(chat, { image: await fs.readFile(out), caption: imgCap, mentions }, { quoted: m }))
             await loader.done()
             try { await m.react('✅') } catch {}
             return
         }
 
         // ===== Mode kualitas asli: tanpa kompres, MB sama dengan file asli (sesuai catatan "Tanpa kompres" di website) =====
-        if (ORIGINAL && (j.format === 'asli' || j.format === 'hd' || !j.format)) {
+        if (ORIGINAL) {
             const HD = j.format === 'hd' && j.kind !== 'image'
             let plan = null
             try {
@@ -575,6 +680,7 @@ async function processJob(m, sock, code) {
                     const srcKb = Math.max(plan.vb, 1500)
                     Object.assign(plan, { hd: true, videoCopy: false, hdMax: clamp(Math.round(srcKb * 3.5), 8000, 16000) })
                 }
+                if (plan && FITSEL) applyFit(plan, FITSEL)
             } catch (e) { console.error('[storyclean] probe asli gagal, pakai mode biasa:', ffTail(e, 3)) }
             if (plan) {
                 const start = Math.max(0, Number(j.start) || 0)
@@ -583,14 +689,17 @@ async function processJob(m, sock, code) {
                 const out = path.join(dir, 'orig.mp4'), log = path.join(dir, 'pass')
                 const opt = { timeout: 900000, maxBuffer: 20 * 1024 * 1024 }
                 const full = { ...plan, hd: false, videoCopy: false, audioCopy: false, tone: plan.hdr ? 'plain' : '', vb: clamp(Math.round(plan.vb * 1.4), 500, 60000) } // encode ulang selalu turun kualitas: beri bitrate 40% lebih tinggi
-                const tries = [{ ...plan }, full, ...(plan.hasAudio ? [{ ...full, afix: 'mute' }] : []), { ...full, light: true }, ...(plan.hasAudio ? [{ ...full, light: true, afix: 'mute' }] : [])]
+                const tries = [{ ...plan }, full, ...(plan.hasAudio ? [{ ...full, afix: 'mute' }] : []), { ...full, light: true }, ...(plan.hasAudio ? [{ ...full, light: true, afix: 'mute' }] : []),
+                    ...(plan.fit ? [{ ...full, fit: '', fitFailed: true }] : [])] // cadangan terakhir: kirim ukuran asli daripada gagal total
                     .filter((t, i, arr) => arr.findIndex(u => JSON.stringify(u) === JSON.stringify(t)) === i)
                 let done = null, lastErr = null
                 for (const t of tries) {
+                    let release = null
                     try {
+                        release = t.videoCopy ? null : await takeEncoder(loader, dur)
                         await fs.rm(out, { force: true }).catch(() => {})
                         const base = { start, len, trim, log, ...(t.light ? { preset: 'ultrafast', threads: 1 } : t.hd ? { preset: HD_PRESET } : {}) }
-                        const two = !t.videoCopy && !t.hd && TWO_PASS && !t.light
+                        const two = !t.videoCopy && !t.hd && !t.fit && TWO_PASS && !t.light
                         if (two) await run('ffmpeg', argsOriginal(t, src, out, { ...base, pass: 1 }), opt)
                         await run('ffmpeg', argsOriginal(t, src, out, { ...base, pass: two ? 2 : 0 }), opt)
                         await verifyOut(out, { lenient: !!t.videoCopy, dur: trim ? len : plan.dur })
@@ -598,6 +707,7 @@ async function processJob(m, sock, code) {
                         dbg.push(`sumber: ${plan.codec} ${plan.w}x${plan.h}${plan.hdr ? ' HDR' : ''}, ${plan.dur.toFixed(0)} dtk | percobaan ke-${tries.indexOf(t) + 1}: video ${t.videoCopy ? 'DISALIN (kualitas asli)' : `di-encode ${t.vb}k${t.light ? ' (mode ringan)' : ''}`}, audio ${!plan.hasAudio ? 'tidak ada' : t.afix === 'mute' ? 'DIHAPUS' : t.audioCopy ? 'disalin' : 'di-encode'}`)
                         break
                     } catch (e) { lastErr = e; dbg.push(`percobaan ke-${tries.indexOf(t) + 1} gagal: ${ffTail(e, 2).slice(0, 200)}`); console.error('[storyclean] mode asli gagal, coba cara lain:', ffTail(e, 6)) }
+                    finally { release?.() }
                 }
                 if (!done) throw new Error('mode asli gagal total: ' + ffTail(lastErr, 3))
                 const buf = await fs.readFile(out)
@@ -606,7 +716,8 @@ async function processJob(m, sock, code) {
                 const same = done.videoCopy && !trim
                 dbg.push(`mode asli: ${done.videoCopy ? 'salin tanpa encode ulang' : (done.hd ? `HD: encode H.264 CRF ${HD_CRF} (maks ${done.hdMax}k) + deblock/hqdn3d + unsharp${HD_HAS.cas ? ' + CAS' : ''}${Math.min(done.w, done.h) < 1080 ? ' + upscale 1080' : ''}` : `encode H.264 ${done.vb}k, ${TWO_PASS && !done.light ? '2-pass' : '1-pass'}`)}, audio ${done.hasAudio ? (done.audioCopy ? 'disalin' : `AAC ${done.ab}k`) : 'tidak ada'}, ${done.w}x${done.h}, asli ${mb(total_bytes)} MB -> hasil ${mb(buf.length)} MB`)
                 loader.set('kirim')
-                const cap = `${baseCap(1, 1)}\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : done.hd ? `${mb(buf.length)} MB · HD (asli ${mb(total_bytes)} MB)` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}`
+                const fitTxt = done.fit ? ` · pas layar 9:16 (${done.fit === 'crop' ? 'potong' : 'blur'})` : done.fitFailed ? ' · pas layar gagal, ukuran asli' : ''
+                const cap = `${baseCap(1, 1)}\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : done.hd ? `${mb(buf.length)} MB · HD (asli ${mb(total_bytes)} MB)` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}${fitTxt}`
                 await deliver(buf, cap, out, len, 'story-clean.mp4')
                 await loader.done()
                 if (DEBUG) { try { await say(`🛠 *DEBUG STORY CLEAN* (mode asli)\n\n> ${dbg.join('\n> ')}`) } catch {} }
@@ -632,13 +743,16 @@ async function processJob(m, sock, code) {
                 '-profile:v', 'high', '-b:v', `${vb}k`, '-maxrate', `${Math.round(vb * 1.1)}k`, '-bufsize', `${vb * 2}k`,
                 ...(afix ? ['-af', 'channelmap=map=0|1:channel_layout=stereo'] : []), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out]
             const opt = { timeout: 900000, maxBuffer: 20 * 1024 * 1024 }
+            const releaseEnc = await takeEncoder(loader, dur)
             try {
-                await run('ffmpeg', enc(PRESET, THREADS), opt)
-            } catch (e1) {
-                console.error('[storyclean] ffmpeg gagal, coba mode ringan:', ffTail(e1, 6))
-                await fs.rm(out, { force: true }).catch(() => {})
-                await run('ffmpeg', enc('ultrafast', 1, true), opt)
-            }
+                try {
+                    await run('ffmpeg', enc(PRESET, THREADS), opt)
+                } catch (e1) {
+                    console.error('[storyclean] ffmpeg gagal, coba mode ringan:', ffTail(e1, 6))
+                    await fs.rm(out, { force: true }).catch(() => {})
+                    await run('ffmpeg', enc('ultrafast', 1, true), opt)
+                }
+            } finally { releaseEnc() }
             const buf = await fs.readFile(out)
             dbg.push(`bagian ${i + 1}: target ${vb}k, hasil ${(buf.length / 1048576).toFixed(1)} MB`)
             if (buf.length < 20000) break
@@ -692,4 +806,4 @@ async function handleStyCode(m, sock) {
     return true
 }
 
-export { pluginConfig as config, handler, handleStyCode, resumeDelete, scheduleDelete, planOriginal, argsOriginal, checkStreams }
+export { pluginConfig as config, handler, handleStyCode, resumeDelete, scheduleDelete, planOriginal, argsOriginal, checkStreams, applyFit, fitGraph, videoGraph, argsImage, estimateWait, costOf, makeSem }

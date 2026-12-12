@@ -1,4 +1,20 @@
 const MAXIN=50*1024*1024,LIMIT=3.9*1024*1024,VIDMAX=4.3*1024*1024,VIDBIG=100*1024*1024,SCMAX=100*1024*1024;
+// Foto Story Clean: dikirim apa adanya bila sudah muat (<= LIMIT) dan formatnya JPG/PNG/WebP. Kalau lebih besar atau formatnya lain
+// (mis. HEIC dari iPhone), dikecilkan jadi JPEG: sisi panjang maks 4096 px, kualitas turun bertahap sampai muat.
+async function prepare(file){
+ if(/^image\/(jpeg|png|webp)$/.test(file.type)&&file.size<=LIMIT)return file;
+ let bm;
+ try{bm=await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch(e){try{bm=await createImageBitmap(file)}catch(e2){throw new Error('Foto tidak bisa dibaca di browser ini. Simpan sebagai JPG atau PNG lalu coba lagi.')}}
+ let k=Math.min(1,4096/Math.max(bm.width,bm.height));
+ try{
+  for(let t=0;t<8;t++){
+   const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));
+   const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+   for(const q of [.95,.9,.85,.78,.7]){const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));if(b&&b.size<=LIMIT)return b}
+   k*=.85}
+ }finally{if(bm.close)bm.close()}
+ throw new Error('Foto terlalu besar untuk diperkecil. Coba foto lain.')}
 async function upload(blob,code){
  // Diulang sampai 3x bila koneksi putus atau server error sesaat (5xx). Kesalahan lain (413, 415, 429, 401) langsung dikembalikan.
  let last={ok:false,error:'Tidak bisa terhubung ke server. Periksa sinyal lalu coba lagi.'};

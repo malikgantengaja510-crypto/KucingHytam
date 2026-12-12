@@ -6,7 +6,7 @@
 //   GET  /api/upload?a=progress&code=.. -> status satu kode (web); POST ?a=progress -> bot melaporkan status
 //   POST /api/upload?a=visit            -> catat satu kunjungan (sekali per sesi) dan kembalikan angkanya
 //   GET  /api/upload?a=visits           -> baca jumlah pengunjung tanpa menambah
-//   ?sty=new|get|peek|sweep             -> Story Clean (lihat _sty.js)
+//   ?sty=new|get|peek|claim|sweep      -> Story Clean (lihat _sty.js)
 //   ?stc=new|get                        -> Stiker Suara (lihat _stc.js)
 const crypto = require('crypto');
 const rate = require('./_rate');
@@ -117,7 +117,8 @@ module.exports = async (req, res) => {
     if (q.part !== undefined) {
       const i = Number(q.i), n = Number(q.n);
       if (!Number.isInteger(i) || !Number.isInteger(n) || n < 1 || n > 60 || i < 0 || i >= n) return fail(400, 'Nomor bagian tidak valid.');
-      if (await rate.limited('part', ip, 400, 3600)) return fail(429, 'Terlalu banyak unggahan. Coba lagi nanti.');
+      // 1 video 100 MB = 25 bagian. Banyak HP seluler berbagi satu IP, jadi batas ini dibuat longgar dan bisa diatur (RATE_PART per jam per IP).
+      if (await rate.limited('part', ip, Math.max(50, Number(process.env.RATE_PART) || 1500), 3600)) return fail(429, 'Terlalu banyak unggahan. Coba lagi nanti.');
       const buf = await readBody(req, SMALL_MAX);
       if (!Buffer.isBuffer(buf) || !buf.length) return fail(400, 'Bagian kosong.');
       if (i === 0 && !sniff(buf)) return fail(415, 'Jenis berkas tidak didukung. Pakai MP4, MOV, atau WebM.');

@@ -92,3 +92,10 @@ Tes mencakup API (unggahan, kode, kunci bot, rate limit, jadwal hapus) dan fungs
 ## Penghitung pengunjung
 
 Footer menampilkan jumlah pengunjung unik, total kunjungan, dan kunjungan hari ini (WIB). Dicatat sekali per sesi browser lewat `POST /api/upload?a=visit`, dibaca lewat `GET /api/upload?a=visits`. Data disimpan di Upstash Redis (tanpa Redis, angka hanya hidup di memori dan akan reset). Yang disimpan hanya angka dan hash HyperLogLog, bukan IP. Bot dan crawler tidak dihitung. Env opsional: `VISIT_SALT`.
+
+## Story Clean: perubahan terbaru
+- Perbaikan: unggah foto sebelumnya selalu gagal karena fungsi `prepare()` tidak ada. Kini foto besar atau HEIC dikecilkan jadi JPEG di browser.
+- Pilihan tampilan: ukuran asli, penuh 9:16 (blur), penuh 9:16 (potong). Pilihan terakhir diingat di browser.
+- `?sty=claim` (bot): menahan kode dan file selama antre, maks `STY_QUEUE_GRACE_MIN` menit sejak dibuat. Setelah bot mengambil kode, file dihapus paling lama 10 menit kemudian.
+- Status antre di web menampilkan urutan dan perkiraan waktu.
+- Batas laju bisa diatur: `RATE_STY_NEW`, `RATE_PART`.

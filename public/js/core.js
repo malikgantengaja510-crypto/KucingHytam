@@ -53,7 +53,7 @@ function watchCode(el, code, ttlEl) {
   if (!el.firstChild) el.innerHTML = dot;
   const paint = (j) => {
     let t = PG_TXT[j.s] || PG_TXT.waiting;
-    if (j.s === 'queued' && j.pos) t += ', urutan ' + j.pos;
+    if (j.s === 'queued' && j.pos) t += ', urutan ' + j.pos + (j.eta ? ', perkiraan ' + (j.eta < 60 ? 'kurang dari 1 menit' : Math.round(j.eta / 60) + ' menit') : '');
     if (j.s === 'processing' && PG_STG[j.stage]) t += ': ' + PG_STG[j.stage];
     el.dataset.s = j.s;
     el.querySelector('span').textContent = t;

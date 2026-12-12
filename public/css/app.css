@@ -286,3 +286,4 @@ button,.b,.btn,.sc-btn,.ib,.nav a,.card,.seg button,.sc-code,.drop,.sc-box,summa
   main{padding-bottom:8px}
   footer{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 }
+.sc-fit{margin-top:12px}
