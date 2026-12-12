@@ -539,3 +539,19 @@ code.chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing
 .faq2+.fin,.sec-h+.fin{margin-top:72px}
 @media(min-width:720px){.stg{grid-template-columns:repeat(2,1fr)}.stp{grid-template-columns:repeat(3,1fr)}.sec-h{margin-top:96px}}
 @media(min-width:1000px){.stg{grid-template-columns:repeat(4,1fr)}.stc{flex-direction:column;align-items:flex-start}}
+
+/* ===== footer gaya OkkotsuMD: rata kiri, tanpa kotak, tautan berkelompok ===== */
+footer{display:block;width:100%;max-width:none;margin:96px 0 0;padding:44px max(24px,calc((100% - 1072px)/2)) 36px;background:none;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--mut)}
+.ft-brand{display:flex;align-items:center;gap:12px}
+.ft-brand img{width:44px;height:44px;border-radius:12px}
+.ft-brand b{font-size:1.35rem;font-weight:700;letter-spacing:-.02em;color:var(--fg)}
+.ft-d{margin:16px 0 0;max-width:34em;line-height:1.7;font-size:.98rem}
+.ft-cols{display:grid;gap:30px;margin-top:34px}
+.ft-g{display:flex;flex-direction:column;gap:14px}
+.ft-g h3{margin:0 0 2px;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+.ft-g a{font-size:1rem;font-weight:400;color:var(--mut);text-decoration:none;min-height:0}
+.ft-g a:hover,.ft-g a[aria-current=page]{color:var(--fg)}
+.ft-v{margin:34px 0 0;text-align:left;font-size:.85rem}
+.ft-c{margin:22px 0 0;padding-top:0;border-top:0;text-align:left;font-size:.9rem;line-height:1.6}
+@media(min-width:720px){footer{display:block}.ft-cols{grid-template-columns:repeat(3,minmax(0,1fr));max-width:720px}}
+@media(max-width:719px){footer{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));margin-bottom:0}}

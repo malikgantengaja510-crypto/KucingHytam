@@ -33,11 +33,13 @@
   const link = ([h, t, i]) => `<a href="#${h}" data-r="${h}">${svg(i)}<span>${t}</span></a>`;
   document.getElementById('nav').innerHTML = navItems.map(link).join('');
   document.getElementById('navi').innerHTML = infoItems.map(link).join('');
-  document.getElementById('fl').innerHTML = infoItems.filter(([h]) => h !== '/dukung').map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
+  // footer berkolom: judul grup + daftar tautan
+  const ftg = (t, items) => `<div class="ft-g"><h3>${t}</h3>${items.join('')}</div>`;
+  const fa = ([h, t]) => `<a href="#${h}">${t}</a>`;
+  document.getElementById('fc').innerHTML = ftg('Menu', [['/', 'Beranda'], ['/story-clean', 'Story Clean'], ['/stiker-suara', 'Stiker Suara'], ...(CFG.qrisImage ? [['/dukung', 'Dukung']] : [])].map(fa)) + ftg('Informasi', infoItems.filter(([h]) => h !== '/dukung').map(([h, t]) => [h, t]).map(fa)) + ftg('Komunitas', [`<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">Saluran WhatsApp</a>`]);
   const tabItems = [['/', 'Beranda', IC.home], ['/story-clean', 'Story', IC.film], ['/stiker-suara', 'Stiker', IC.wave], ...(CFG.qrisImage ? [['/dukung', 'Dukung', IC.heart]] : [])];
   document.getElementById('tabs').style.setProperty('--n', tabItems.length);
   document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
-  document.getElementById('fa').innerHTML = `<a class="b" href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Komunitas</a>` + (CFG.qrisImage ? `<a class="b w" href="#/dukung">${svg(IC.heart)}Dukung</a>` : '');
   document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
 
   /* ---------- status server dan bot ---------- */
@@ -278,7 +280,7 @@
     view.innerHTML = typeof pg.html === 'function' ? pg.html() : pg.html;
     document.title = (pg.title === 'Beranda' ? CFG.name : pg.title + ' | ' + CFG.name);
     const cur = pages[p] ? p : '/';
-    document.querySelectorAll('#fl a').forEach((a) => (a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    document.querySelectorAll('.ft-g a').forEach((a) => (a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     document.querySelectorAll('#tabs a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     document.querySelectorAll('#nav a, #navi a').forEach((a) => (a.dataset.r === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (drawer.classList.contains('on')) menu(false);
