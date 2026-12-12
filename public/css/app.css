@@ -379,3 +379,17 @@ main{padding:0 24px 80px}
 .fl a,.pill{border-color:var(--line2)}
 footer{border-top-color:var(--line);margin-top:80px}
 @media(prefers-reduced-motion:reduce){.card{transition:none!important}}
+
+/* ===== tema Soft Dark + Bento: beranda tersusun dari kotak-kotak ===== */
+.flow{margin-top:56px}
+.flow ol{border-top:0;gap:14px}
+.flow li{background:var(--bg2);border:1px solid var(--line2);border-radius:22px;padding:22px}
+@media(min-width:720px){.flow ol{column-gap:14px}.flow li{border:1px solid var(--line2);padding:24px}}
+.feat{margin-top:14px;padding:24px;gap:28px;background:linear-gradient(160deg,var(--bg3),var(--bg2));border:1px solid var(--line2);border-radius:28px}
+.feat.rev{background:var(--bg2)}
+@media(min-width:800px){.feat{padding:40px;gap:48px}}
+.cmp,.stk{border-radius:18px}
+.stk{background:var(--bg)}
+.faq{margin-top:14px;padding:26px;background:var(--bg2);border:1px solid var(--line2);border-radius:28px}
+@media(min-width:800px){.faq{padding:40px}}
+.fin{margin-top:14px;border-radius:28px;border-color:var(--line2);background:radial-gradient(420px 220px at 50% 0,rgba(251,191,36,.09),transparent),var(--bg2)}
