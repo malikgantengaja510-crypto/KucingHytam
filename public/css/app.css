@@ -430,3 +430,53 @@ footer{width:calc(100% - 48px);max-width:992px;margin:14px auto 0;padding:24px;g
 .ss-pv{border-radius:20px}
 .pg[data-t]>h1::after{margin-top:12px}
 .pg>.lead{margin-top:12px}
+
+/* ===== responsif: Android, iOS (area aman notch), laptop, desktop ===== */
+html{scroll-padding-top:84px}
+button,a,summary,label,.seg button{touch-action:manipulation}
+.bar{padding-top:env(safe-area-inset-top,0px)}
+.bar-in{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+main{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+#drawer{padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.ib{width:44px;height:44px}
+.nav a{min-height:48px}
+.b{min-height:48px}
+summary{min-height:48px;display:flex;align-items:center;justify-content:space-between}
+.sc .seg button,.ss-st .seg button,.ss-play{min-height:46px}
+@media(hover:none){.card:hover{transform:none}.b:hover,.ib:hover{background:inherit}}
+@media(max-width:719px){
+  .tool input:not([type=range]):not([type=file]),.tool select{font-size:16px}
+  .hero h1{font-size:clamp(2rem,10vw,2.6rem)}
+  .sc,.ss-st,.feat,.faq{padding:20px}
+  .sc .seg button,.ss-st .seg button{font-size:.93rem}
+}
+@media(min-width:720px) and (max-width:899px){.tool{max-width:640px}.cta{justify-content:center}}
+/* laptop dan desktop: menu utama tampil di bilah atas, tidak perlu buka drawer */
+@media(min-width:900px){
+  #tabs{display:flex;gap:4px;position:fixed;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:25;padding:4px;border-radius:999px;background:var(--bgf);border:1px solid var(--line2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  #tabs a{display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;border:1px solid transparent;text-decoration:none;color:var(--mut);font-size:.92rem;font-weight:500;transition:background .15s,color .15s}
+  #tabs a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #tabs a:hover{color:var(--fg);background:var(--bg3)}
+  #tabs a[aria-current=page]{color:var(--fg);background:var(--bg3);border-color:var(--line2)}
+  #tabs a[aria-current=page] svg{color:var(--ac)}
+  .tool{max-width:680px}
+  .hero{padding-top:72px}
+}
+@media(min-width:1100px){
+  .bar-in{max-width:1120px}
+  main{max-width:1120px}
+  footer{max-width:1072px}
+  .sec,.feat{padding-top:96px}
+  .feat{padding:56px;gap:72px}
+  .faq{padding:56px}
+}
+@media(min-width:1440px){html{font-size:106.25%}}
+
+/* ===== perbaikan setelah dilihat langsung ===== */
+.eyes{width:min(64%,230px)}
+.eyes .head{fill:transparent;stroke:none}
+:root[data-theme=light] .eyes .head{fill:#1b1712}
+.hero h1 span+span{color:var(--y)}
+.hero{padding-top:28px}
+.sc .seg,.ss-st .seg{flex-wrap:wrap}
+.sc .seg button,.ss-st .seg button{flex:1 1 128px;line-height:1.25;text-align:center}
