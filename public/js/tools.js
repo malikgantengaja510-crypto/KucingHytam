@@ -1,6 +1,6 @@
 /* Dua tool KucingHytam: Story Clean dan Stiker Suara. Memakai pembantu dari core.js dan upload.js. */
 KH.tools=[
-{id:'story-clean',name:'Story Clean',desc:'Kirim video atau foto, dapat kode, lalu kirim kode itu ke bot KucingHytam di WhatsApp. Bot membalas dengan hasil yang jernih dan siap jadi status, pilih ukuran asli atau pas layar 9:16.',
+{id:'story-clean',name:'Story Clean',desc:'Unggah video atau foto, ambil kodenya, lalu kirim ke bot. Hasilnya jernih dan siap jadi status, ukuran asli atau pas layar 9:16.',
  html:()=>`<div class="sc"><div id="s1"><h3>Pilih file</h3><p>Video atau foto yang ingin kamu jadikan status.</p><label class="sc-box" for="scf">${svg(IC.up)}<b id="scn">Ketuk untuk memilih</b><p id="sch">Video maks 100 MB, tanpa batas durasi. Foto maks 50 MB</p></label><div class="seg sc-q" id="scq" role="group" aria-label="Kualitas hasil"><button type="button" data-q="asli" aria-pressed="true">Asli</button><button type="button" data-q="hd" aria-pressed="false">HD</button></div><p class="sc-note" id="scqn">Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.</p><div class="seg sc-q sc-fit" id="scfit" role="group" aria-label="Tampilan layar"><button type="button" data-f="none" aria-pressed="true">Ukuran asli</button><button type="button" data-f="blur" aria-pressed="false">Penuh 9:16 (blur)</button><button type="button" data-f="crop" aria-pressed="false">Penuh 9:16 (potong)</button></div><p class="sc-note" id="scfn"></p><input id="scf" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
 <div class="sc-info"><div><b id="scz">-</b><span>Ukuran file</span></div><div><b id="scr">-</b><span id="scrl">Frame rate</span></div></div><button type="button" class="sc-btn" id="go" disabled>Lanjutkan</button></div>
 <div id="s2" hidden><div class="sc-sk"></div><h3 id="sct">Mengunggah</h3><p id="scd">Tetap di halaman ini sampai selesai.</p><div class="sc-bar" id="scb"><i></i></div><div class="sc-num" id="scnum"><b id="scpc">0%</b><span id="scmb"></span></div><p id="scsp" class="sc-sp" aria-live="off"></p><button type="button" class="sc-btn sc-cancel" id="sccx">Batal</button></div>
@@ -55,7 +55,7 @@ KH.tools=[
    catch(e){fail(e&&e.message&&!/^(Failed|Load failed|NetworkError)/.test(e.message)?e.message:'')}
    finally{relUp()}};
   q('#scagain').onclick=()=>{file=null;f.value='';go.disabled=true;q('#scn').textContent='Ketuk untuk memilih';q('#scz').textContent=q('#scr').textContent='-';step(1)}}},
-{id:'stiker-suara',name:'Stiker Suara',desc:'Bikin stiker WhatsApp yang bersuara dari video, GIF, atau foto. Atur bentuk, zoom, potongan video (maks 25 detik) dan suaranya (suara video atau MP3), lalu dapat KODE. Kirim kode itu ke bot KucingHytam di WhatsApp, dan bot membalas dengan stiker dan suaranya.',
+{id:'stiker-suara',name:'Stiker Suara',desc:'Ubah video, GIF, atau foto jadi stiker WhatsApp yang ada suaranya. Atur bentuk dan potongan, ambil kodenya, lalu kirim ke bot.',
  html:()=>`<div class="ss">
 <section class="ss-st"><h3 class="ss-h"><span class="ss-n">1</span>Pilih media</h3>
 <label class="drop" id="ssd" for="ssf">${svg(IC.up)}<span><b>Pilih video, GIF, atau foto</b><span id="ssi">Maksimal 50 MB. MP4, MOV, WebM, GIF, JPG, PNG, atau WebP.</span></span></label><input id="ssf" type="file" accept="video/*,image/*"></section>
