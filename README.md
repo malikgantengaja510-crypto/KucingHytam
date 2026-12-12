@@ -32,6 +32,10 @@ vercel.json  package.json  .env.example
 
 Tanpa Redis, kode hanya disimpan di memori satu instance dan akan hilang/tidak terbaca antar-instance. Itu cukup untuk uji lokal saja.
 
+## Beranda
+
+Beranda (`pages['/']` di `public/js/app.js`, gaya di akhir `public/css/app.css`) berisi: hero dengan contoh chat bot, pembanding kualitas Story Clean (ilustrasi SVG, bukan hasil asli), demo bentuk Stiker Suara, cara kerja, poin kepercayaan, FAQ singkat, ajakan penutup dengan tombol Bagikan, lalu Dukung dan log pembaruan. Ilustrasi dibuat dari SVG/CSS tanpa gambar tambahan. Naikkan `?v=` di `index.html` setiap mengubah CSS/JS agar cache browser diperbarui.
+
 ## Domain dan SEO
 
 Alamat `https://kucinghytam.biz.id` dipakai di `public/index.html` (canonical, og:url, og:image, twitter:image), `public/robots.txt`, dan `public/sitemap.xml`. **Ganti** bila domainnya berubah. Pratinjau link di WhatsApp/Facebook memakai `public/og-image.png` (1200x630) dan baru terbaca bila alamat gambarnya bisa dibuka publik.

@@ -89,6 +89,7 @@
     ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
   ];
   const updates = [
+    ['13 Desember 2026', ['Beranda dirombak: contoh chat bot langsung di bagian atas.', 'Geser untuk membandingkan status biasa dengan Story Clean.', 'Coba bentuk stiker langsung dari beranda.', 'Tombol Bagikan ke teman.']],
     ['11 Desember 2026', ['Halaman baru: Dukung, berisi QRIS buat traktir jajan si pembuat.', 'Tombol Dukung di beranda dan menu.', 'Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   // Gaya bagian Dukung dibawa bersama halamannya supaya selalu tampil, walau app.css di cache masih versi lama.
@@ -125,19 +126,79 @@
 .qc-c{width:100%;padding-top:14px;border-top:var(--bw) solid var(--line);font-size:.85rem;color:var(--mut);text-decoration:none}
 .qc-c:hover{color:var(--fg);text-decoration:underline}
 </style>`;
+  // Ilustrasi kota malam (SVG), dipakai di ponsel contoh dan pembanding kualitas.
+  const scene = (id) => {
+    const bl = [[10, 30, 70], [42, 26, 96], [70, 30, 58], [102, 34, 110], [138, 26, 76], [166, 34, 90], [202, 28, 64], [232, 34, 102], [268, 30, 74]];
+    let w = '';
+    bl.forEach(([x, bw, h], i) => {
+      const y = 170 - h;
+      w += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="#0d0d12"/>`;
+      for (let yy = y + 7; yy < 164; yy += 9) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if ((xx * 7 + yy * 13 + i * 5) % 5 > 1) w += `<rect x="${xx}" y="${yy}" width="3" height="4" fill="#fbbf24" opacity=".85"/>`;
+    });
+    let st = ''; for (let i = 0; i < 26; i++) st += `<circle cx="${(i * 47) % 318 + 2}" cy="${(i * 29) % 70 + 6}" r="${i % 4 ? .7 : 1.1}" fill="#fff" opacity=".7"/>`;
+    return `<svg class="scn" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0b22"/><stop offset=".65" stop-color="#3b1d4a"/><stop offset="1" stop-color="#c2570c"/></linearGradient></defs><rect width="320" height="200" fill="url(#sk${id})"/>${st}<circle cx="262" cy="42" r="14" fill="#fde68a"/>${w}<rect y="170" width="320" height="30" fill="#07070a"/></svg>`;
+  };
   const pages = {
     '/': {
       title: 'Beranda',
-      html: () => `<section class="hero">${pill()}
-<h1>Status HD dan Stiker Bersuara, Tanpa Ribet.</h1>
-<p class="lead">Unggah file dari browser, ambil kodenya, lalu kirim ke bot <b>${esc(CFG.name)}</b> di WhatsApp. Hasilnya dibalas bot langsung di chat.</p>
-<div class="cta"><a class="b w" href="#/story-clean">Mulai Sekarang</a><a class="b" href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Bergabung Komunitas</a></div></section>
-<section class="sec"><h2>Dua alat, satu bot</h2><div class="cards">
-<a class="card c1" href="#/story-clean"><h3>Story Clean</h3><p>Video atau foto jadi siap status tanpa turun kualitas.</p><ul><li>Video sampai 100 MB, tanpa batas durasi</li><li>Ukuran dan kualitas dijaga seperti aslinya</li><li>Unggahan bisa disambung bila sinyal putus</li></ul><span class="go">Buka Story Clean</span></a>
-<a class="card c2" href="#/stiker-suara"><h3>Stiker Suara</h3><p>Stiker dari video, GIF, atau foto, lengkap dengan suaranya.</p><ul><li>Bentuk persegi, membulat, atau bulat</li><li>Potong video sampai 25 detik dan atur zoom</li><li>Suara dari video atau file MP3</li></ul><span class="go">Buka Stiker Suara</span></a></div></section>
+      html: () => `<section class="hero"><div class="hero-tx">${pill()}
+<h1>Status WhatsApp tetap jernih. Stikernya bisa bersuara.</h1>
+<p class="lead">Unggah file di sini, ambil kodenya, lalu kirim ke bot <b>${esc(CFG.name)}</b> di WhatsApp. Hasilnya dibalas langsung di chat kamu.</p>
+<div class="cta"><a class="b w" href="#/story-clean">Mulai Sekarang</a><a class="b" href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Bergabung Komunitas</a></div>
+<ul class="facts"><li>${svg(IC.check)}Gratis</li><li>${svg(IC.check)}Tanpa akun</li><li>${svg(IC.check)}File dihapus otomatis</li></ul></div>
+<div class="ph" aria-hidden="true"><img class="ph-cat" src="/cat-dark.svg" alt="" width="92" height="92">
+<div class="ph-top"><img src="/logo.svg" alt="" width="34" height="34"><div><b>${esc(CFG.name)}</b><span>online</span></div></div>
+<div class="ph-chat">
+<div class="m me" style="--d:.5s">STY-8K4M2P</div>
+<div class="m bot" style="--d:1.3s">Kode diterima. Video kamu sedang dijernihkan.</div>
+<div class="m bot m-vid" style="--d:2.3s"><div class="th">${scene('h')}<span class="pl">${svg(IC.play)}</span></div><p>Siap jadi status. Kualitas dijaga.</p></div>
+<div class="m me" style="--d:3.6s">STC-5N7Q2R</div>
+<div class="m bot m-stk" style="--d:4.5s"><img src="/cat-dark.svg" alt=""><div><div class="wv"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>Stiker bersuara</span></div></div>
+</div></div></section>
+<section class="feat"><div class="tx"><h2>Status yang tidak pecah di WhatsApp</h2>
+<p>Video yang diunggah langsung ke status sering jadi buram. Story Clean mengirim ulang videomu lewat bot dengan kualitas dan ukuran yang dijaga sedekat mungkin dengan aslinya.</p>
+<ul><li>${svg(IC.check)}Video sampai 100 MB, tanpa batas durasi</li><li>${svg(IC.check)}Pilih ukuran asli atau pas layar 9:16</li><li>${svg(IC.check)}Unggahan bisa disambung bila sinyal putus</li></ul>
+<a class="b w" href="#/story-clean">Buka Story Clean</a></div>
+<div class="demo"><div class="cmp" id="cmp"><div class="sharp">${scene('a')}</div><div class="soft">${scene('b')}</div><i class="cmp-h"></i><span class="cmp-t l">Status biasa</span><span class="cmp-t r">Story Clean</span><input type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan status biasa dengan Story Clean"></div>
+<p class="demo-cap">Ilustrasi efek buram saat video dikompres. Geser untuk membandingkan.</p></div></section>
+<section class="feat rev"><div class="tx"><h2>Stiker dengan suara ikut terkirim</h2>
+<p>Ubah video, GIF, atau foto jadi stiker, lalu tambahkan suara dari videonya atau dari file audio. Bot mengirim satu stiker yang membawa suaranya.</p>
+<ul><li>${svg(IC.check)}Bentuk persegi, membulat, atau bulat</li><li>${svg(IC.check)}Potong video sampai 25 detik dan atur zoom</li><li>${svg(IC.check)}Suara dari video atau file MP3, M4A, WAV</li></ul>
+<a class="b w" href="#/stiker-suara">Buka Stiker Suara</a></div>
+<div class="demo"><div class="stk"><div class="stk-pv" id="spv" data-s="rd"><img src="/cat-dark.svg" alt="Contoh stiker kucing hitam"></div>
+<div class="seg" id="sseg" role="group" aria-label="Bentuk stiker"><button type="button" data-s="sq" aria-pressed="false">Persegi</button><button type="button" data-s="rd" aria-pressed="true">Membulat</button><button type="button" data-s="ci" aria-pressed="false">Bulat</button></div>
+<div class="stk-snd"><div class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>Suara ikut terkirim bersama stiker</div></div></div></section>
 <section class="sec"><h2>Cara kerja</h2><ol class="steps"><li><div><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></div></li><li><div><b>Ambil kode</b><span>Web memberi kode seperti <code>STY-8K4M2P</code> atau <code>STC-8K4M2P</code>.</span></div></li><li><div><b>Kirim ke bot</b><span>${CFG.groupUrl?'Ketuk tombol WhatsApp untuk masuk ke grup, tempel kodenya, lalu kirim. Bot membalas dengan hasilnya.':'Ketuk tombol WhatsApp, kode sudah terisi. Bot membalas dengan hasilnya.'}</span></div></li></ol></section>
+<section class="sec"><h2>Aman dan tanpa ribet</h2><div class="trust">
+<div><b>Gratis, tanpa akun</b><span>Tidak ada biaya per pemakaian, tidak ada iklan, tidak perlu daftar.</span></div>
+<div><b>File dihapus otomatis</b><span>Kode berlaku 10 menit dan sekali pakai. File yang kamu unggah ikut dihapus.</span></div>
+<div><b>Hasil langsung di chat</b><span>Bot membalas ke WhatsApp kamu, jadi bisa langsung dijadikan status atau dikirim ke teman.</span></div>
+<div><b>Status bisa dicek</b><span>Lampu di atas menunjukkan apakah bot sedang online, dan status kode tampil langsung.</span></div></div></section>
+<section class="sec"><h2>Pertanyaan singkat</h2>${faq.slice(0, 4).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<a class="more" href="#/bantuan">Lihat semua bantuan</a></section>
+<section class="fin"><img src="/logo.svg" alt="" width="64" height="64"><h2>Coba sekarang, tidak perlu daftar</h2><p>Pilih file, ambil kode, kirim ke bot. Selesai di chat WhatsApp kamu.</p>
+<div class="cta"><a class="b w" href="#/story-clean">Mulai Sekarang</a><a class="b" href="#/stiker-suara">Buat Stiker Suara</a></div>
+<button type="button" class="sh" id="shr">${svg(IC.share)}<span>Bagikan ke teman</span></button></section>
 ${CFG.qrisImage ? `${SUP_CSS}<section class="sec"><div class="sup"><div><h2>Suka? Traktir jajan dong</h2><p>${esc(CFG.name)} gratis dan dirawat sendirian. Dukunganmu bikin update berikutnya makin semangat dibuat.</p></div><a class="b w" href="#/dukung">${svg(IC.heart)}Dukung via QRIS</a></div></section>` : ''}
-<section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`
+<section class="sec"><h2>Diperbarui</h2>${updates.map(([d, l], n) => `<details${n ? '' : ' open'}><summary>${esc(d)}</summary><ul class="log">${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</section>`,
+      after: () => {
+        const cmp = document.getElementById('cmp');
+        if (cmp) { const r = cmp.querySelector('input'); r.oninput = () => cmp.style.setProperty('--p', r.value); }
+        const sp = document.getElementById('spv'), sg = document.getElementById('sseg');
+        if (sp && sg) sg.onclick = (e) => {
+          const bt = e.target.closest('button[data-s]'); if (!bt) return;
+          sp.dataset.s = bt.dataset.s;
+          sg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === bt ? 'true' : 'false'));
+        };
+        const sh = document.getElementById('shr');
+        if (sh) sh.onclick = async () => {
+          const d = { title: CFG.name, text: 'Status WhatsApp tetap jernih dan stiker bisa bersuara, gratis lewat ' + CFG.name + '.', url: location.origin + '/' };
+          const t = sh.querySelector('span');
+          try {
+            if (navigator.share) await navigator.share(d);
+            else { await navigator.clipboard.writeText(d.url); t.textContent = 'Link tersalin'; setTimeout(() => { t.textContent = 'Bagikan ke teman'; }, 1800); }
+          } catch (e) { /* dibatalkan */ }
+        };
+      }
     },
     '/dukung': {
       title: 'Dukung',
