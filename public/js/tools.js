@@ -1,12 +1,14 @@
 /* Dua tool KucingHytam: Story Clean dan Stiker Suara. Memakai pembantu dari core.js dan upload.js. */
 KH.tools=[
 {id:'story-clean',name:'Story Clean',desc:'Kirim video atau foto, dapat kode, lalu kirim kode itu ke bot KucingHytam di WhatsApp. Bot membalas dengan video HD tanpa kompres ulang, siap jadi status.',
- html:()=>`<div class="sc"><div id="s1"><h3>Pilih file</h3><p>Video atau foto yang ingin kamu jadikan status.</p><label class="sc-box" for="scf">${svg(IC.up)}<b id="scn">Ketuk untuk memilih</b><p id="sch">Video maks 100 MB, tanpa batas durasi. Foto maks 50 MB</p></label><p class="sc-note">Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.</p><input id="scf" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
+ html:()=>`<div class="sc"><div id="s1"><h3>Pilih file</h3><p>Video atau foto yang ingin kamu jadikan status.</p><label class="sc-box" for="scf">${svg(IC.up)}<b id="scn">Ketuk untuk memilih</b><p id="sch">Video maks 100 MB, tanpa batas durasi. Foto maks 50 MB</p></label><div class="seg sc-q" id="scq" role="group" aria-label="Kualitas hasil"><button type="button" data-q="asli" aria-pressed="true">Asli</button><button type="button" data-q="hd" aria-pressed="false">HD</button></div><p class="sc-note" id="scqn">Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.</p><input id="scf" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
 <div class="sc-info"><div><b id="scz">-</b><span>Ukuran file</span></div><div><b id="scr">-</b><span id="scrl">Frame rate</span></div></div><button type="button" class="sc-btn" id="go" disabled>Lanjutkan</button></div>
 <div id="s2" hidden><div class="sc-sk"></div><h3 id="sct">Mengunggah</h3><p id="scd">Tetap di halaman ini sampai selesai.</p><div class="sc-bar" id="scb"><i></i></div><div class="sc-num" id="scnum"><b id="scpc">0%</b><span id="scmb"></span></div><p id="scsp" class="sc-sp" aria-live="off"></p><button type="button" class="sc-btn sc-cancel" id="sccx">Batal</button></div>
 <div id="s3" hidden><div class="sc-ok">✓</div><h3>Selesai</h3><button type="button" class="sc-code" id="sck"><span></span><small>Ketuk untuk menyalin</small></button><ol><li>Salin kode di atas.</li>${CFG.groupUrl?'<li>Ketuk tombol di bawah untuk masuk ke grup WhatsApp.</li><li>Tempel kodenya di grup lalu kirim. Bot membalas dengan videonya.</li>':'<li>Ketuk tombol di bawah. WhatsApp terbuka ke bot dengan kode sudah terisi.</li><li>Kirim pesannya. Bot membalas dengan videonya.</li>'}</ol><p id="sce"></p><div class="live" id="scl" hidden></div><a class="sc-btn" id="scwa" target="_blank" rel="noopener noreferrer" href="#">Kirim kode ke ${CFG.groupUrl?'grup':'bot'} WhatsApp</a><button type="button" class="sc-btn sc-ghost" id="scagain">Unggah file lain</button></div></div>
 <div id="ac"><label for="k">Kode akses</label><input id="k" type="password" autocomplete="off"></div><p class="msg" id="m" role="status"></p>`,
- init:r=>{const f=$(r,'#scf'),go=$(r,'#go'),m=$(r,'#m'),q=s=>$(r,s);let file=null,vid=false,dur=0;
+ init:r=>{const f=$(r,'#scf'),go=$(r,'#go'),m=$(r,'#m'),q=s=>$(r,s);let file=null,vid=false,dur=0,qual='asli';
+  const QN={asli:'Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.',hd:'HD: video diproses ulang supaya lebih tajam dan bersih. Ukuran file bisa lebih besar dan prosesnya lebih lama. Hanya untuk video.'};
+  q('#scq').onclick=e=>{const b=e.target.closest('button');if(!b)return;qual=b.dataset.q;[...q('#scq').children].forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));q('#scqn').textContent=QN[qual]};
   const step=n=>[1,2,3].forEach(i=>q('#s'+i).hidden=i!==n);
   const say=(t,bad)=>{m.className=bad?'msg bad':'msg';m.textContent=t};
   f.onchange=()=>{const x=f.files[0];if(!x)return;vid=/^video\//.test(x.type)||/\.(mp4|mov|webm)$/i.test(x.name);file=null;go.disabled=true;dur=0;
@@ -38,7 +40,7 @@ KH.tools=[
      else{q('#scb').classList.add('run');u=await upload(await prepare(file),code);if(!u.ok)return fail(u.error,u.code)}
      held={key,t:(held&&held.t)||Date.now(),u}}
     q('#sct').textContent='Mengoptimalkan';q('#scd').textContent='Sedang menyiapkan file kamu. Mohon tunggu.';q('#scnum').hidden=true;q('#sccx').hidden=true;q('#scsp').textContent='';q('#scb i').style.width='';q('#scb').classList.add('run');
-    const j=await postJson('/api/upload?sty=new',{...(u.urls?{parts:u.urls}:{url:u.url}),kind:vid?'video':'image',format:'asli',level:'ringan',start:0,dur:dur>0?Math.ceil(dur):86400,part:60},code);
+    const j=await postJson('/api/upload?sty=new',{...(u.urls?{parts:u.urls}:{url:u.url}),kind:vid?'video':'image',format:vid&&qual==='hd'?'hd':'asli',level:'ringan',start:0,dur:dur>0?Math.ceil(dur):86400,part:60},code);
     if(!j.ok){if(j.status===400)held=null;return fail(j.error,j.status)}
     held=null;
     q('#sck span').textContent=j.code;ttlTick(q('#sce'),j.ttl,' · sekali pakai');watchCode(q('#scl'),j.code,q('#sce'));q('#scwa').href=waLink(j.code);step(3);q('#sck').onclick=()=>copy(j.code,q('#sck small'))}
