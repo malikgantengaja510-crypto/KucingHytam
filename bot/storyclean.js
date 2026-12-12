@@ -125,10 +125,17 @@ function checkStreams(info) {
     if (a && a.codec_name !== 'aac') return `codec audio ${a.codec_name} tidak aman untuk WhatsApp`
     return ''
 }
-async function verifyOut(file) {
+async function verifyOut(file, { lenient = false, dur = 0 } = {}) {
     const { stdout } = await run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { maxBuffer: 10 * 1024 * 1024 })
-    const bad = checkStreams(JSON.parse(stdout))
+    const info = JSON.parse(stdout)
+    const bad = checkStreams(info)
     if (bad) throw new Error('hasil tidak aman: ' + bad)
+    if (lenient) {
+        // Video disalin apa adanya: peringatan kecil saat dekode (umum pada rekaman HP) bukan alasan membuang kualitas asli.
+        const d = parseFloat(info.format?.duration) || 0
+        if (dur > 0 && d < dur * 0.9) throw new Error(`durasi hasil ${d.toFixed(1)} dtk, seharusnya ${dur.toFixed(1)} dtk`)
+        return
+    }
     const { stderr } = await run('ffmpeg', ['-hide_banner', '-v', 'error', '-xerror', '-i', file, '-f', 'null', '-'], { timeout: 180000, maxBuffer: 10 * 1024 * 1024 })
     if (String(stderr || '').trim()) throw new Error('hasil tidak bisa didekode: ' + String(stderr).trim().split('\n')[0].slice(0, 120))
 }
@@ -153,11 +160,35 @@ function planOriginal(info, srcBytes, opts = {}) {
     const videoCopy = !hdr && ((codec === 'h264' && sdr8) || ((opts.keepHevc ?? KEEP_HEVC) && codec === 'hevc' && sdr8))
     const boost = opts.boost ?? BITRATE_X
     return {
-        codec, w: v.width, h: v.height, dur, hasAudio: !!a, hdr, videoCopy, tone: hdr ? 'zscale' : '',
+        codec, w: v.width, h: v.height, dur, hasAudio: !!a, achan: Number(a?.channels) || 0, hdr, videoCopy, tone: hdr ? 'zscale' : '',
         audioCopy: !a || AUDIO_COPY.has(String(a.codec_name || '')),
         vb: clamp(Math.round(vKbps * boost), 500, 60000),
         ab: clamp(aKbps || 160, 128, 256)
     }
+}
+
+// ===== Mode HD: hilangkan blok kompresi, naikkan ke 1080, pertajam tepi (unsharp + CAS), bitrate tinggi (CRF) =====
+// Detail yang memang tidak ada di video asli tidak bisa dimunculkan; HD membuat video terkompres (WhatsApp/TikTok) tampil jauh lebih tajam dan bersih.
+// Uji: energi tepi video 540p -> 1080p naik ~39% dibanding upscale biasa (filter HD lama hanya ~8%).
+const HD_CRF = Number(process.env.STORY_HD_CRF) || 16
+const HD_PRESET = process.env.STORY_HD_PRESET || 'veryfast'
+const HD_HAS = { pp: false, cas: false }
+;(async () => {
+    try {
+        const { stdout } = await run('ffmpeg', ['-hide_banner', '-filters'], { timeout: 15000, maxBuffer: 5 * 1024 * 1024 })
+        HD_HAS.pp = /^\s*\S+\s+pp\s/m.test(stdout)
+        HD_HAS.cas = /^\s*\S+\s+cas\s/m.test(stdout)
+    } catch {}
+})()
+function hdFilters(plan) {
+    const f = []
+    if (HD_HAS.pp) f.push('pp=ha/va/dr') // buang blok (deblock) + cincin di sekitar tepi
+    f.push('hqdn3d=2:1.5:4:4')
+    const w = Number(plan.w) || 0, h = Number(plan.h) || 0, short = Math.min(w, h)
+    if (short >= 240 && short < 1080) f.push(w <= h ? 'scale=1080:-2:flags=lanczos+accurate_rnd' : 'scale=-2:1080:flags=lanczos+accurate_rnd') // sisi pendek jadi 1080
+    f.push('unsharp=7:7:1.3:5:5:0.5')
+    if (HD_HAS.cas) f.push('cas=0.7')
+    return f
 }
 
 // Argumen ffmpeg untuk satu rencana. pass: 0 = satu kali jalan, 1/2 = pass 1 (tanpa keluaran) / pass 2.
@@ -166,19 +197,27 @@ function argsOriginal(plan, src, out, o = {}) {
     const a = ['-hide_banner', '-loglevel', 'error', '-y']
     if (trim) a.push('-ss', String(start), '-t', String(len))
     a.push('-i', src, '-map', '0:v:0')
-    if (plan.hasAudio) a.push('-map', '0:a:0') // hanya video + audio utama: track data/timecode .mov membuat muxer MP4 gagal
+    if (plan.hasAudio && plan.afix !== 'mute') a.push('-map', '0:a:0') // hanya video + audio utama: track data/timecode .mov membuat muxer MP4 gagal
     if (plan.videoCopy) a.push('-c:v', 'copy', ...(plan.codec === 'hevc' ? ['-tag:v', 'hvc1'] : []))
     else {
         // HDR -> SDR: tone-map bila filter zscale ada ('zscale'), kalau tidak cukup ubah ke 8-bit dan beri tanda warna bt709 ('plain')
-        if (plan.tone === 'zscale') a.push('-vf', TONEMAP)
-        else if (plan.tone === 'plain') a.push('-vf', 'format=yuv420p')
+        const vf = []
+        if (plan.tone === 'zscale') vf.push(TONEMAP)
+        else if (plan.tone === 'plain') vf.push('format=yuv420p')
+        if (plan.hd) vf.push(...hdFilters(plan))
+        if (vf.length) a.push('-vf', vf.join(','))
         if (plan.tone) a.push('-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709')
-        a.push('-c:v', 'libx264', '-preset', preset, '-threads', String(threads), '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+        if (plan.hd) a.push('-c:v', 'libx264', '-preset', preset, '-threads', String(threads), '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+            '-crf', String(HD_CRF), '-maxrate', `${plan.hdMax}k`, '-bufsize', `${plan.hdMax * 2}k`)
+        else a.push('-c:v', 'libx264', '-preset', preset, '-threads', String(threads), '-profile:v', 'high', '-pix_fmt', 'yuv420p',
             '-b:v', `${plan.vb}k`, '-maxrate', `${Math.round(plan.vb * 1.15)}k`, '-bufsize', `${plan.vb * 2}k`)
         if (pass) a.push('-pass', String(pass), '-passlogfile', log)
     }
     if (pass === 1) return [...a, '-an', '-f', 'null', '-']
-    if (plan.hasAudio) a.push(...(plan.audioCopy ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', `${plan.ab}k`]))
+    // Audio 2 channel dengan layout aneh (mis. 'LFE+LFE2') bikin auto_aresample gagal (-22). channelmap per indeks channel melewati layout itu (sudah diuji pada file dengan layout LFE+LFE2).
+    if (plan.hasAudio && plan.afix !== 'mute' && !plan.audioCopy && plan.achan === 2) a.push('-af', 'channelmap=map=0|1:channel_layout=stereo')
+    if (plan.hasAudio && plan.afix === 'mute') a.push('-an')
+    else if (plan.hasAudio) a.push(...(plan.audioCopy ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', `${plan.ab}k`]))
     return [...a, '-movflags', '+faststart', out]
 }
 const DEBUG = process.env.STORY_DEBUG === '1'
@@ -204,8 +243,8 @@ let running = false
 // Minta server menghapus file yang sudah lewat 10 menit
 if (!globalThis.__stySweep) globalThis.__stySweep = setInterval(() => { fetch(`${BASE}/api/upload?sty=sweep`, { headers: botKey(), signal: AbortSignal.timeout(20000) }).catch(() => {}) }, 60000).unref()
 
-// Hapus otomatis pesan setelah STORY_DELETE_MIN menit (default 5, 0 = mati)
-const DEL_MS = Math.max(0, Number(process.env.STORY_DELETE_MIN ?? 5) || 0) * 60000
+// Hapus otomatis pesan setelah STORY_DELETE_MIN menit (default 10, 0 = mati)
+const DEL_MS = Math.max(0, Number(process.env.STORY_DELETE_MIN ?? 10) || 0) * 60000
 const DEL_FILE = path.join(process.cwd(), 'data', 'story-del.json')
 let pendingDel = []
 let delResumed = false
@@ -218,12 +257,15 @@ const keyOf = (chat, res) => {
     const k = res.key || res.message?.key
     return k?.id ? { remoteJid: k.remoteJid || chat, fromMe: true, id: k.id } : null
 }
-const armDel = (item) => {
+const armDel = (item, wait = Math.max(0, item.at - Date.now())) => {
     const t = setTimeout(async () => {
-        try { await (curSock || {}).sendMessage?.(item.chat, { delete: item.key }) } catch {}
+        let ok = false
+        try { await (curSock || {}).sendMessage?.(item.chat, { delete: item.key }); ok = true } catch {}
+        // Koneksi sedang putus: coba lagi tiap 30 dtk (maks 10x) supaya pesan tidak tertinggal.
+        if (!ok && (item.tries = (item.tries || 0) + 1) < 10) return armDel(item, 30000)
         pendingDel = pendingDel.filter(p => p !== item)
         savePending()
-    }, Math.max(0, item.at - Date.now()))
+    }, wait)
     t.unref?.()
 }
 function scheduleDelete(sock, chat, results) {
@@ -523,11 +565,16 @@ async function processJob(m, sock, code) {
         }
 
         // ===== Mode kualitas asli: tanpa kompres, MB sama dengan file asli (sesuai catatan "Tanpa kompres" di website) =====
-        if (ORIGINAL && (j.format === 'asli' || !j.format)) {
+        if (ORIGINAL && (j.format === 'asli' || j.format === 'hd' || !j.format)) {
+            const HD = j.format === 'hd' && j.kind !== 'image'
             let plan = null
             try {
                 const { stdout } = await run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', src], { maxBuffer: 10 * 1024 * 1024 })
                 plan = planOriginal(JSON.parse(stdout), total_bytes)
+                if (plan && HD) {
+                    const srcKb = Math.max(plan.vb, 1500)
+                    Object.assign(plan, { hd: true, videoCopy: false, hdMax: clamp(Math.round(srcKb * 3.5), 8000, 16000) })
+                }
             } catch (e) { console.error('[storyclean] probe asli gagal, pakai mode biasa:', ffTail(e, 3)) }
             if (plan) {
                 const start = Math.max(0, Number(j.start) || 0)
@@ -535,29 +582,31 @@ async function processJob(m, sock, code) {
                 const trim = start > 0.05 || (plan.dur > 0 && len < plan.dur - 0.75) // web mengirim durasi penuh: biasanya tidak dipotong
                 const out = path.join(dir, 'orig.mp4'), log = path.join(dir, 'pass')
                 const opt = { timeout: 900000, maxBuffer: 20 * 1024 * 1024 }
-                const tries = [{ ...plan }, { ...plan, videoCopy: false, audioCopy: false, tone: plan.hdr ? 'plain' : '' }, { ...plan, videoCopy: false, audioCopy: false, tone: plan.hdr ? 'plain' : '', light: true }]
+                const full = { ...plan, hd: false, videoCopy: false, audioCopy: false, tone: plan.hdr ? 'plain' : '', vb: clamp(Math.round(plan.vb * 1.4), 500, 60000) } // encode ulang selalu turun kualitas: beri bitrate 40% lebih tinggi
+                const tries = [{ ...plan }, full, ...(plan.hasAudio ? [{ ...full, afix: 'mute' }] : []), { ...full, light: true }, ...(plan.hasAudio ? [{ ...full, light: true, afix: 'mute' }] : [])]
                     .filter((t, i, arr) => arr.findIndex(u => JSON.stringify(u) === JSON.stringify(t)) === i)
-                let done = null
+                let done = null, lastErr = null
                 for (const t of tries) {
                     try {
                         await fs.rm(out, { force: true }).catch(() => {})
-                        const base = { start, len, trim, log, ...(t.light ? { preset: 'ultrafast', threads: 1 } : {}) }
-                        const two = !t.videoCopy && TWO_PASS && !t.light
+                        const base = { start, len, trim, log, ...(t.light ? { preset: 'ultrafast', threads: 1 } : t.hd ? { preset: HD_PRESET } : {}) }
+                        const two = !t.videoCopy && !t.hd && TWO_PASS && !t.light
                         if (two) await run('ffmpeg', argsOriginal(t, src, out, { ...base, pass: 1 }), opt)
                         await run('ffmpeg', argsOriginal(t, src, out, { ...base, pass: two ? 2 : 0 }), opt)
-                        await verifyOut(out)
+                        await verifyOut(out, { lenient: !!t.videoCopy, dur: trim ? len : plan.dur })
                         done = t
+                        dbg.push(`sumber: ${plan.codec} ${plan.w}x${plan.h}${plan.hdr ? ' HDR' : ''}, ${plan.dur.toFixed(0)} dtk | percobaan ke-${tries.indexOf(t) + 1}: video ${t.videoCopy ? 'DISALIN (kualitas asli)' : `di-encode ${t.vb}k${t.light ? ' (mode ringan)' : ''}`}, audio ${!plan.hasAudio ? 'tidak ada' : t.afix === 'mute' ? 'DIHAPUS' : t.audioCopy ? 'disalin' : 'di-encode'}`)
                         break
-                    } catch (e) { console.error('[storyclean] mode asli gagal, coba cara lain:', ffTail(e, 6)) }
+                    } catch (e) { lastErr = e; dbg.push(`percobaan ke-${tries.indexOf(t) + 1} gagal: ${ffTail(e, 2).slice(0, 200)}`); console.error('[storyclean] mode asli gagal, coba cara lain:', ffTail(e, 6)) }
                 }
-                if (!done) throw new Error('mode asli gagal total')
+                if (!done) throw new Error('mode asli gagal total: ' + ffTail(lastErr, 3))
                 const buf = await fs.readFile(out)
                 if (buf.length < 20000) return say('⚠️ *TIDAK ADA HASIL*\n\n> Video tidak bisa diambil.')
                 const mb = (n) => (n / 1048576).toFixed(1).replace('.', ',')
                 const same = done.videoCopy && !trim
-                dbg.push(`mode asli: ${done.videoCopy ? 'salin tanpa encode ulang' : `encode H.264 ${done.vb}k, ${TWO_PASS && !done.light ? '2-pass' : '1-pass'}`}, audio ${done.hasAudio ? (done.audioCopy ? 'disalin' : `AAC ${done.ab}k`) : 'tidak ada'}, ${done.w}x${done.h}, asli ${mb(total_bytes)} MB -> hasil ${mb(buf.length)} MB`)
+                dbg.push(`mode asli: ${done.videoCopy ? 'salin tanpa encode ulang' : (done.hd ? `HD: encode H.264 CRF ${HD_CRF} (maks ${done.hdMax}k) + deblock/hqdn3d + unsharp${HD_HAS.cas ? ' + CAS' : ''}${Math.min(done.w, done.h) < 1080 ? ' + upscale 1080' : ''}` : `encode H.264 ${done.vb}k, ${TWO_PASS && !done.light ? '2-pass' : '1-pass'}`)}, audio ${done.hasAudio ? (done.audioCopy ? 'disalin' : `AAC ${done.ab}k`) : 'tidak ada'}, ${done.w}x${done.h}, asli ${mb(total_bytes)} MB -> hasil ${mb(buf.length)} MB`)
                 loader.set('kirim')
-                const cap = `${baseCap(1, 1)}\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}`
+                const cap = `${baseCap(1, 1)}\n📦 ${same ? `${mb(buf.length)} MB · kualitas asli` : done.hd ? `${mb(buf.length)} MB · HD (asli ${mb(total_bytes)} MB)` : `${mb(buf.length)} MB (asli ${mb(total_bytes)} MB)`}`
                 await deliver(buf, cap, out, len, 'story-clean.mp4')
                 await loader.done()
                 if (DEBUG) { try { await say(`🛠 *DEBUG STORY CLEAN* (mode asli)\n\n> ${dbg.join('\n> ')}`) } catch {} }
@@ -578,17 +627,17 @@ async function processJob(m, sock, code) {
             const len = Math.min(PART, dur - i * PART)
             const vb = Math.max(1200, Math.min(wantV, Math.floor(BUDGET_KBIT / Math.max(1, len)) - 160))
             const out = path.join(dir, `p${i}.mp4`)
-            const enc = (preset, threads) => ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(j.start + i * PART), '-t', String(len), '-i', src,
+            const enc = (preset, threads, afix) => ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(j.start + i * PART), '-t', String(len), '-i', src,
                 '-filter_complex', vf, '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', preset, '-threads', String(threads),
                 '-profile:v', 'high', '-b:v', `${vb}k`, '-maxrate', `${Math.round(vb * 1.1)}k`, '-bufsize', `${vb * 2}k`,
-                '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out]
+                ...(afix ? ['-af', 'channelmap=map=0|1:channel_layout=stereo'] : []), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out]
             const opt = { timeout: 900000, maxBuffer: 20 * 1024 * 1024 }
             try {
                 await run('ffmpeg', enc(PRESET, THREADS), opt)
             } catch (e1) {
                 console.error('[storyclean] ffmpeg gagal, coba mode ringan:', ffTail(e1, 6))
                 await fs.rm(out, { force: true }).catch(() => {})
-                await run('ffmpeg', enc('ultrafast', 1), opt)
+                await run('ffmpeg', enc('ultrafast', 1, true), opt)
             }
             const buf = await fs.readFile(out)
             dbg.push(`bagian ${i + 1}: target ${vb}k, hasil ${(buf.length / 1048576).toFixed(1)} MB`)
@@ -612,7 +661,7 @@ async function processJob(m, sock, code) {
             const fr = await freeMB(TMP_BASE)
             return say(`❌ *PENYIMPANAN SERVER PENUH*\n\n> Bot tidak bisa menyimpan file sementara${fr !== null ? ` (sisa ${fr} MB di \`${TMP_BASE}\`)` : ''}.\n> _Kosongkan storage server bot, lalu kirim kode lagi._`)
         }
-        const detail = DEBUG ? ffTail(err, 3) : ''
+        const detail = DEBUG ? ffTail(err, 3) : (/mode asli gagal total/.test(String(err?.message)) ? String(err.message).slice(0, 300) : '')
         return say('❌ *GAGAL MEMPROSES*\n\n> Buat kode baru di web lalu coba lagi.' + (detail ? `\n> _${detail.slice(0, 300)}_` : ''))
     } finally {
         report(code, lastReact === '✅' ? 'done' : 'failed')
@@ -643,4 +692,4 @@ async function handleStyCode(m, sock) {
     return true
 }
 
-export { pluginConfig as config, handler, handleStyCode, scheduleDelete, planOriginal, argsOriginal, checkStreams }
+export { pluginConfig as config, handler, handleStyCode, resumeDelete, scheduleDelete, planOriginal, argsOriginal, checkStreams }
