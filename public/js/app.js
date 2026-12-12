@@ -56,6 +56,11 @@
   function paintStatus() {
     const [s, t] = pillState();
     document.querySelectorAll('[data-pill]').forEach((p) => { p.dataset.s = s; p.querySelector('span:last-child').textContent = t; });
+    const put = (k, v) => document.querySelectorAll('[data-st="' + k + '"]').forEach((e) => { e.textContent = v; });
+    const d = ST.data, ago = d ? d.botAgo : null;
+    put('bot', ST.fail ? 'Offline' : !d ? '...' : d.botOnline ? 'Online' : 'Belum aktif');
+    put('ago', ST.fail ? '-' : !d ? '...' : ago === null || ago === undefined ? 'Belum terdeteksi' : ago < 60 ? ago + ' detik lalu' : Math.floor(ago / 60) + ' menit lalu');
+    document.querySelectorAll('[data-st-dot]').forEach((e) => { e.dataset.s = s; });
   }
   const pill = () => `<div class="pill" data-pill data-s=""><span class="dot"></span><span>Memeriksa status...</span></div>`;
 
@@ -71,6 +76,8 @@
       const f = (n) => Number(n).toLocaleString('id-ID');
       el.innerHTML = `<b>${f(j.unique)}</b> pengunjung &middot; <b>${f(j.total)}</b> kunjungan &middot; <b>${f(j.today)}</b> hari ini`;
       el.hidden = false;
+      document.querySelectorAll('[data-st="vis"]').forEach((e) => { e.textContent = f(j.unique); });
+      document.querySelectorAll('[data-st="today"]').forEach((e) => { e.textContent = f(j.today); });
       if (first) { try { sessionStorage.setItem('kh-v', '1'); } catch (e) { /* abaikan */ } }
     } catch (e) { /* sembunyikan saja bila gagal */ }
   }
@@ -89,7 +96,7 @@
     ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
   ];
   const updates = [
-    ['13 Desember 2026', ['Beranda dirampingkan: lebih singkat dan langsung ke inti.', 'Tampilan baru: hitam pekat dengan satu aksen kuning mata kucing.', 'Mata kucing di beranda mengikuti jarimu.', 'Geser untuk membandingkan status biasa dengan Story Clean.', 'Coba bentuk stiker langsung dari beranda.']],
+    ['13 Desember 2026', ['Beranda dirampingkan: lebih singkat dan langsung ke inti.', 'Tampilan baru: hitam pekat dengan satu aksen merah mata kucing.', 'Mata kucing di beranda mengikuti jarimu.', 'Geser untuk membandingkan status biasa dengan Story Clean.', 'Coba bentuk stiker langsung dari beranda.']],
     ['11 Desember 2026', ['Halaman baru: Dukung, berisi QRIS buat traktir jajan si pembuat.', 'Tombol Dukung di beranda dan menu.', 'Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   // Gaya bagian Dukung dibawa bersama halamannya supaya selalu tampil, walau app.css di cache masih versi lama.
@@ -132,9 +139,9 @@
     bl.forEach(([x, bw, h], i) => {
       const y = 170 - h;
       w += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="#0d0d0e"/>`;
-      for (let yy = y + 7; yy < 164; yy += 9) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if ((xx * 7 + yy * 13 + i * 5) % 5 > 1) w += `<rect x="${xx}" y="${yy}" width="3" height="4" fill="#f5b82e"/>`;
+      for (let yy = y + 7; yy < 164; yy += 9) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if ((xx * 7 + yy * 13 + i * 5) % 5 > 1) w += `<rect x="${xx}" y="${yy}" width="3" height="4" fill="#ef4444"/>`;
     });
-    return `<svg class="scn" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#f5b82e"/><circle cx="256" cy="46" r="18" fill="#fff7d6"/>${w}<rect y="170" width="320" height="30" fill="#0d0d0e"/></svg>`;
+    return `<svg class="scn" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="#ef4444"/><circle cx="256" cy="46" r="18" fill="#ffe0e0"/>${w}<rect y="170" width="320" height="30" fill="#0d0d0e"/></svg>`;
   };
   const pages = {
     '/': {
@@ -145,7 +152,11 @@
 <p class="lead">Unggah di web, kirim kodenya ke bot WhatsApp <b>${esc(CFG.name)}</b>, dan hasilnya dibalas langsung di chat.</p>
 <div class="cta"><a class="b w" href="#/story-clean">Coba Story Clean</a><a class="b" href="#/stiker-suara">Coba Stiker Suara</a></div>
 <div class="hero-foot">${pill()}</div></section>
-<section class="flow"><ol><li><b>Unggah di web</b><span>Pilih file dan atur hasilnya di halaman alat.</span></li><li><b>Ambil kodenya</b><span>Kodenya seperti <code>STY-8K4M2P</code> atau <code>STC-8K4M2P</code>.</span></li><li><b>Kirim ke bot</b><span>Ketuk tombol WhatsApp, kirim kodenya, hasil dibalas di chat.</span></li></ol></section>
+<section class="sec-h" id="stats"><h2>Statistik layanan</h2><p>Gambaran singkat layanan secara langsung.</p>
+<div class="stg"><div class="stc"><i class="stc-i">${svg(IC.bot)}</i><div><b data-st="bot">Memeriksa</b><span>Status bot</span></div></div><div class="stc"><i class="stc-i">${svg(IC.users)}</i><div><b data-st="vis">-</b><span>Pengunjung unik</span></div></div><div class="stc"><i class="stc-i">${svg(IC.chat)}</i><div><b data-st="today">-</b><span>Kunjungan hari ini</span></div></div><div class="stc"><i class="stc-i">${svg(IC.up)}</i><div><b >100 MB</b><span>Batas video</span></div></div></div></section>
+<section class="sec-h" id="langkah"><h2>Tiga langkah, status langsung jernih</h2><p>Dari unggah di web sampai hasilnya dibalas di chat WhatsApp.</p>
+<ol class="stp"><li><span class="stp-n">1</span><b>Unggah di web</b><p>Pilih file dan atur hasilnya di halaman alat.</p><a class="chip" href="#/story-clean">Story Clean</a></li><li><span class="stp-n">2</span><b>Ambil kodenya</b><p>Kode muncul setelah unggahan selesai, dan berlaku untuk satu hasil.</p><code class="chip">STY-8K4M2P</code></li><li><span class="stp-n">3</span><b>Kirim ke bot</b><p>Ketuk tombol WhatsApp, kirim kodenya, hasil dibalas langsung di chat.</p><span class="chip">WhatsApp</span></li></ol></section>
+<section class="sec-h" id="alat"><h2>Alat yang tersedia</h2><p>Dua alat gratis, tanpa akun, langsung dari browser.</p></section>
 <section class="feat"><div class="tx"><h2>Status yang tidak pecah di WhatsApp</h2>
 <p>Video yang diunggah langsung ke status sering jadi buram. Story Clean mengirim ulang videomu lewat bot dengan kualitas yang dijaga sedekat mungkin dengan aslinya.</p>
 <p class="meta">Video sampai 100 MB, foto sampai 50 MB.</p>
@@ -159,7 +170,10 @@
 <div class="demo"><div class="stk"><div class="stk-pv" id="spv" data-s="rd"><img src="/cat-dark.svg" alt="Contoh stiker kucing hitam"></div>
 <div class="seg" id="sseg" role="group" aria-label="Bentuk stiker"><button type="button" data-s="sq" aria-pressed="false">Persegi</button><button type="button" data-s="rd" aria-pressed="true">Membulat</button><button type="button" data-s="ci" aria-pressed="false">Bulat</button></div>
 <div class="stk-snd"><div class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>Suara ikut terkirim bersama stiker</div></div></div></section>
-<section class="faq"><h2>Pertanyaan singkat</h2><div>${[faq[0], faq[1], faq[6]].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<a class="more" href="#/bantuan">Lihat semua bantuan</a></div></section>
+<section class="sec-h" id="info"><h2>Informasi layanan</h2><p>Status bot dan batas pemakaian yang berlaku.</p>
+<div class="kvt"><div><span>Status bot</span><b><i class="dot" data-st-dot data-s=""></i><em data-st="bot">...</em></b></div><div><span>Terakhir aktif</span><b data-st="ago">...</b></div><div><span>Video</span><b>sampai 100 MB</b></div><div><span>Foto</span><b>sampai 50 MB</b></div><div><span>Stiker</span><b>sampai 25 detik</b></div><div><span>Suara stiker</span><b>MP3, M4A, WAV</b></div></div></section>
+<section class="sec-h faq2" id="faq"><h2>Pertanyaan yang sering diajukan</h2><p>Belum menemukan jawabannya? Lihat halaman bantuan.</p>
+<div class="fqs">${[faq[0], faq[1], faq[6]].map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}<a class="more" href="#/bantuan">Lihat semua bantuan</a></div></section>
 <section class="fin"><img src="/logo.svg" alt="" width="60" height="60"><h2>Coba sekarang, tanpa daftar</h2><p>Pilih file, ambil kode, kirim ke bot. Selesai di chat WhatsApp kamu.</p>
 <div class="cta"><a class="b w" href="#/story-clean">Coba Story Clean</a><a class="b" href="#/stiker-suara">Coba Stiker Suara</a></div>
 <div class="fin-sub"><button type="button" class="sh" id="shr">${svg(IC.share)}<span>Bagikan ke teman</span></button><a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}Komunitas</a>${CFG.qrisImage ? `<a href="#/dukung">${svg(IC.heart)}Traktir jajan</a>` : ''}</div></section>`,

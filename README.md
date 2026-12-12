@@ -2,7 +2,7 @@
 
 Website dua alat: **Story Clean** (video/foto HD siap status) dan **Stiker Suara** (stiker dari video/GIF/foto plus suaranya).
 Alurnya: **browser unggah file → server membuat KODE → kode dikirim ke bot WhatsApp → bot mengambil kode lewat API, mengolah dengan ffmpeg, dan membalas hasilnya.**
-Tampilan "mata kucing di kegelapan": hitam pekat datar, garis tipis, satu aksen kuning mata kucing, tanpa gradasi dan tanpa bayangan. Ada tombol ganti tema terang/gelap. Huruf: Bricolage Grotesque (judul) dan Plus Jakarta Sans (isi).
+Tampilan "mata kucing di kegelapan": hitam pekat datar, garis tipis, satu aksen merah mata kucing, tanpa gradasi dan tanpa bayangan. Ada tombol ganti tema terang/gelap. Huruf: Bricolage Grotesque (judul) dan Plus Jakarta Sans (isi).
 
 ## Isi proyek
 

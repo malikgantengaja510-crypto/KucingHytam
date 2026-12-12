@@ -124,7 +124,7 @@ KH.tools=[
    md.querySelector('option[value=video]').disabled=S.kind==='image'||isG;md.value=(S.kind==='image'||isG)?'mp3':'video';modeUp();setMedia()};
   function drawWave(){const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);if(!S.peaks||!S.aud)return;const n=S.peaks.length,tot=S.aud.duration,a=+asr.value/tot*W,b=(+asr.value+ +alr.value)/tot*W;
    c.fillStyle='rgba(150,150,158,.55)';for(let i=0;i<n;i++){const x=i/n*W,h=Math.max(2,S.peaks[i]*H*.9);c.fillRect(x,(H-h)/2,Math.max(1,W/n-1),h)}
-   c.fillStyle='rgba(251,191,36,.3)';c.fillRect(a,0,Math.max(2,b-a),H);c.fillStyle='#fbbf24';c.fillRect(a,0,2,H);c.fillRect(Math.min(W-2,b),0,2,H)}
+   c.fillStyle='rgba(239,68,68,.3)';c.fillRect(a,0,Math.max(2,b-a),H);c.fillStyle='#ef4444';c.fillRect(a,0,2,H);c.fillRect(Math.min(W-2,b),0,2,H)}
   function audUp(){if(!S.aud)return;const tot=S.aud.duration;const lim=Math.max(.5,Math.min(25,tot-(+asr.value)));if(+alr.value>lim)alr.value=String(Math.floor(lim*10)/10);$(r,'#ssasv').textContent=fmt(+asr.value);$(r,'#ssalv').textContent=fmt(+alr.value);drawWave()}
   asr.oninput=audUp;alr.oninput=audUp;
   af.onchange=async()=>{const x=af.files[0];if(!x)return;
