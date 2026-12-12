@@ -393,3 +393,15 @@ footer{border-top-color:var(--line);margin-top:80px}
 .faq{margin-top:14px;padding:26px;background:var(--bg2);border:1px solid var(--line2);border-radius:28px}
 @media(min-width:800px){.faq{padding:40px}}
 .fin{margin-top:14px;border-radius:28px;border-color:var(--line2);background:radial-gradient(420px 220px at 50% 0,rgba(251,191,36,.09),transparent),var(--bg2)}
+
+/* ===== footer: satu kotak bento yang rapi ===== */
+footer{width:calc(100% - 48px);max-width:992px;margin:14px auto 0;padding:24px;gap:18px;background:var(--bg2);border:1px solid var(--line2);border-radius:28px}
+.ft-brand img{width:46px;height:46px;border-radius:14px}
+.ft-act .b{flex:1 1 0;padding:12px 16px;font-size:.95rem}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fl a{padding:11px 14px;text-align:center;border:0;border-radius:14px;background:var(--bg3);font-size:.9rem;font-weight:500;color:var(--mut)}
+.fl a:hover,.fl a[aria-current=page]{background:var(--bg3);color:var(--fg)}
+.ft-v{font-size:.82rem;padding-top:4px}
+.ft-c{padding-top:16px;font-size:.78rem}
+@media(min-width:720px){footer{padding:28px 32px}.fl{display:flex;gap:6px}.fl a{background:none;padding:8px 14px}.fl a:hover{background:var(--bg3)}.ft-act .b{flex:none}}
+@media(max-width:719px){footer{padding-bottom:24px;margin-bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
