@@ -33,6 +33,10 @@ const _bu = (e) => { e.preventDefault(); e.returnValue = ''; };
 function guardUp() { if (!_ups++) addEventListener('beforeunload', _bu); }
 function relUp() { if (_ups > 0 && !--_ups) removeEventListener('beforeunload', _bu); }
 
+// Kalimat jenaka selama menunggu. KH.rot menggantinya tiap 3,5 detik di sebuah elemen; berhenti lewat clearInterval(KH._rt).
+KH.WAIT = ['Kucing lagi ngasah cakar...', 'Mengusir tikus dari server...', 'Menjernihkan video, kumisnya ikut bergetar...', 'Kucingnya peregangan dulu, sebentar.', 'Mengejar piksel yang kabur...', 'Menunggu kucing bangun dari tidur siang.'];
+KH.rot = (el, base, lines) => { clearInterval(KH._rt); let i = Math.floor(Math.random() * lines.length); const f = () => { el.textContent = base + ' ' + lines[i++ % lines.length]; }; f(); KH._rt = setInterval(f, 3500); };
+
 // Hitung mundur masa berlaku kode.
 function ttlTick(el, ttl, suf) {
   clearInterval(KH._tt);
@@ -46,7 +50,7 @@ function ttlTick(el, ttl, suf) {
   KH._tt = setInterval(f, 1000);
 }
 // Pantau status kode secara langsung (polling 3 detik, berhenti saat tab disembunyikan atau status akhir).
-const PG_TXT = { load: 'Memeriksa status kode', waiting: 'Menunggu kode dikirim ke bot', queued: 'Masuk antrean', processing: 'Sedang diproses', done: 'Selesai. Cek chat WhatsApp kamu.', failed: 'Gagal diproses. Buat kode baru.', expired: 'Kode sudah kedaluwarsa. Buat kode baru.' };
+const PG_TXT = { load: 'Memeriksa status kode', waiting: 'Menunggu kode dikirim ke bot. Kucingnya sudah siap', queued: 'Masuk antrean, kucing lain masih makan', processing: 'Sedang diproses, kucingnya lagi kerja', done: 'Selesai! Cek chat WhatsApp kamu.', failed: 'Gagal diproses. Buat kode baru.', expired: 'Kode sudah kedaluwarsa. Buat kode baru.' };
 const PG_STG = { unduh: 'mengunduh file', baca: 'membaca file', encode: 'menjernihkan video', proses: 'membuat stiker', kirim: 'mengirim hasil' };
 function watchCode(el, code, ttlEl) {
   clearInterval(KH._pt);
@@ -83,7 +87,8 @@ async function copy(text, el) {
   }
   if (!el) return ok;
   const old = el.textContent;
-  el.textContent = ok ? 'Tersalin' : 'Salin manual: ' + text;
+  const yes = ['Tersalin', 'Tersalin, meong!', 'Tersalin. Jangan dimakan.', 'Tersalin, tinggal tempel'];
+  el.textContent = ok ? yes[Math.floor(Math.random() * yes.length)] : 'Salin manual: ' + text;
   setTimeout(() => { el.textContent = old; }, 1800);
   return ok;
 }

@@ -42,6 +42,26 @@
   document.getElementById('tabs').innerHTML = tabItems.map(link).join('');
   document.getElementById('navx').innerHTML = `<a href="${esc(CFG.communityUrl)}" target="_blank" rel="noopener noreferrer">${svg(IC.users)}<span>Komunitas</span></a>`;
 
+  /* ---------- hal-hal iseng: toast, hujan cakar (ketuk logo 5x), kalimat footer ---------- */
+  const toast = (t) => {
+    let e = document.getElementById('toast');
+    if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
+    e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800);
+  };
+  const rain = () => {
+    toast('Hujan cakar! Kamu menemukan rahasia kucing.');
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    for (let i = 0; i < 22; i++) {
+      const p = document.createElement('i'); p.className = 'paw'; p.textContent = '🐾';
+      p.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + 'vw;animation-delay:' + (Math.random() * 1.2).toFixed(2) + 's;font-size:' + (18 + Math.floor(Math.random() * 18)) + 'px';
+      document.body.appendChild(p); setTimeout(() => p.remove(), 4400);
+    }
+  };
+  let bt = 0, bts = 0;
+  document.querySelector('.bar .brand').addEventListener('click', () => { const now = Date.now(); bt = now - bts > 1500 ? 1 : bt + 1; bts = now; if (bt >= 5) { bt = 0; rain(); } });
+  const fq = document.getElementById('fq');
+  if (fq) { const Q = ['Tidak ada kucing yang dirugikan dalam pembuatan situs ini.', 'Kucing ini tidak mengintip file kamu. Dia cuma duduk di atasnya.', 'Kalau bot lama membalas, mungkin dia lagi tidur siang.', 'Ketuk logo 5 kali. Cuma saran.', 'Meong adalah bahasa resmi situs ini.']; fq.textContent = Q[Math.floor(Math.random() * Q.length)]; }
+
   /* ---------- status server dan bot ---------- */
   const ST = { data: null, fail: false };
   async function loadStatus() {
@@ -98,7 +118,7 @@
     ['Berapa lama stiker bersuara?', 'Bot mengirim satu stiker yang membawa suaranya. Animasi stikernya dibatasi sekitar 8 detik dan kualitasnya diturunkan sedikit bila ukurannya terlalu besar.']
   ];
   const updates = [
-    ['13 Desember 2026', ['Beranda dirampingkan: lebih singkat dan langsung ke inti.', 'Tampilan baru: hitam pekat dengan satu aksen merah mata kucing.', 'Mata kucing di beranda mengikuti jarimu.', 'Geser untuk membandingkan status biasa dengan Story Clean.', 'Coba bentuk stiker langsung dari beranda.']],
+    ['13 Desember 2026', ['Beranda dirampingkan: lebih singkat dan langsung ke inti.', 'Tampilan baru: hitam pekat dengan satu aksen merah mata kucing.', 'Mata kucing di beranda mengikuti jarimu.', 'Geser untuk membandingkan status biasa dengan Story Clean.', 'Coba bentuk stiker langsung dari beranda.', 'Story Clean: pratinjau layar status 9:16 yang mengikuti pilihan tampilan.', 'Story Clean: seret file ke kotak unggah, dan durasi video ditampilkan.', 'Story Clean: kode yang masih berlaku tersimpan, jadi tidak hilang bila halaman tertutup.', 'Tombol Elus kucingnya di beranda. Ada hadiahnya di elusan ke-100.', 'Kalimat iseng saat menunggu, dan satu rahasia di logo.']],
     ['11 Desember 2026', ['Halaman baru: Dukung, berisi QRIS buat traktir jajan si pembuat.', 'Tombol Dukung di beranda dan menu.', 'Tampilan baru: gelap, minimalis, dan lebih rapi.', 'Bilah bawah di HP kini melayang.', 'Tombol menu dipindah ke bilah atas.', 'Halaman baru: Tentang, Bantuan, Privasi, dan Syarat.', 'Status kode kini tampil langsung: menunggu, antre, diproses, sampai selesai.', 'Lampu status bot diperbarui tiap 10 detik.']]
   ];
   // Gaya bagian Dukung dibawa bersama halamannya supaya selalu tampil, walau app.css di cache masih versi lama.
@@ -153,6 +173,7 @@
 <h1><span>Status tetap jernih.</span> <span>Stiker bisa bersuara.</span></h1>
 <p class="lead">Unggah di web, kirim kodenya ke bot WhatsApp <b>${esc(CFG.name)}</b>, dan hasilnya dibalas langsung di chat.</p>
 <div class="cta"><a class="b w" href="#/story-clean">Coba Story Clean</a><a class="b" href="#/stiker-suara">Coba Stiker Suara</a></div>
+<div class="pet-row"><button type="button" class="pet" id="pet">🐾 Elus kucingnya <b id="petn">0</b></button><p class="bub" id="bub" aria-live="polite">Dia pura-pura tidak peduli.</p></div>
 <div class="hero-foot">${pill()}</div></section>
 <section class="sec-h" id="stats"><h2>Statistik layanan</h2><p>Gambaran singkat layanan secara langsung.</p>
 <div class="stg"><div class="stc"><i class="stc-i">${svg(IC.bot)}</i><div><b data-st="bot">Memeriksa</b><span>Status bot</span></div></div><div class="stc"><i class="stc-i">${svg(IC.users)}</i><div><b data-st="vis">-</b><span>Pengunjung unik</span></div></div><div class="stc"><i class="stc-i">${svg(IC.chat)}</i><div><b data-st="today">-</b><span>Kunjungan hari ini</span></div></div><div class="stc"><i class="stc-i">${svg(IC.up)}</i><div><b >100 MB</b><span>Batas video</span></div></div></div></section>
@@ -191,6 +212,21 @@
             pu.forEach((p) => { p.style.transform = 'translate(' + (cx * 15).toFixed(1) + 'px,' + (cy * 8).toFixed(1) + 'px)'; });
           };
           addEventListener('pointermove', mv, { passive: true });
+        }
+        const pb = document.getElementById('pet');
+        if (pb) {
+          const bub = document.getElementById('bub'), pn = document.getElementById('petn');
+          let n = 0; try { n = +localStorage.getItem('kh-pet') || 0; } catch (e) { /* abaikan */ }
+          const fm = (x) => Number(x).toLocaleString('id-ID');
+          pn.textContent = fm(n);
+          const L = ['Purr...', 'Meong.', 'Di belakang telinga. Ya, di situ.', 'Kumisnya geli.', 'Jangan berhenti.', 'Ekornya goyang, tapi dia bilang tidak.', 'Hmm, enak.', 'Satu matanya terbuka. Mengawasimu.'];
+          const S = { 1: 'Dia menoleh. Kamu lulus.', 10: '10 elusan. Kamu resmi dipercaya.', 25: 'Dia mulai menguleni lenganmu.', 50: '50 elusan. Dia minta jatah makan.', 100: '100! Kamu sekarang pelayan resmi kucing hitam.' };
+          pb.onclick = () => {
+            n++; try { localStorage.setItem('kh-pet', String(n)); } catch (e) { /* abaikan */ }
+            pn.textContent = fm(n);
+            bub.textContent = (n % 100 === 0 ? S[100] : S[n]) || L[Math.floor(Math.random() * L.length)];
+            ey.classList.remove('purr'); void ey.offsetWidth; ey.classList.add('purr');
+          };
         }
         const cmp = document.getElementById('cmp');
         if (cmp) { const r = cmp.querySelector('input'); r.oninput = () => cmp.style.setProperty('--p', r.value); }
@@ -272,7 +308,7 @@
 
   /* ---------- router ---------- */
   function route() {
-    clearInterval(KH._tt); clearInterval(KH._pt);
+    clearInterval(KH._tt); clearInterval(KH._pt); clearInterval(KH._rt);
     let p = (location.hash || '#/').slice(1) || '/';
     if (p.length > 1) p = p.replace(/\/+$/, '');
     const pg = pages[p] || pages['/'];

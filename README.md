@@ -97,7 +97,16 @@ Tes mencakup API (unggahan, kode, kunci bot, rate limit, jadwal hapus) dan fungs
 
 Footer menampilkan jumlah pengunjung unik, total kunjungan, dan kunjungan hari ini (WIB). Dicatat sekali per sesi browser lewat `POST /api/upload?a=visit`, dibaca lewat `GET /api/upload?a=visits`. Data disimpan di Upstash Redis (tanpa Redis, angka hanya hidup di memori dan akan reset). Yang disimpan hanya angka dan hash HyperLogLog, bukan IP. Bot dan crawler tidak dihitung. Env opsional: `VISIT_SALT`.
 
+## Bagian iseng
+- Beranda: tombol **Elus kucingnya** (hitungan disimpan di browser, kunci `kh-pet`), pupil mata menyipit, balasan acak, dan kalimat khusus di elusan ke 1, 10, 25, 50, dan kelipatan 100. Daftar kalimat ada di `after()` halaman `/` di `public/js/app.js`.
+- Ketuk logo 5 kali cepat: hujan cakar (mati otomatis bila perangkat memilih kurangi animasi).
+- Footer: satu kalimat acak (`Q` di `app.js`). Halaman 404 dibuat jenaka. Teks salin dan status kode ikut dibuat lucu.
+- Story Clean: kalimat jenaka bergantian tiap 3,5 detik saat menunggu (`KH.WAIT` dan `KH.rot` di `core.js`).
+
 ## Story Clean: perubahan terbaru
+- Pratinjau layar status 9:16 (bingkai ponsel) yang langsung berubah mengikuti pilihan Ukuran asli / Blur / Potong. Berjalan di browser, file belum diunggah.
+- Seret dan lepas file ke kotak unggah (desktop), plus durasi video tampil di kartu info.
+- Kode STY yang masih berlaku disimpan di browser (`kh.sty`, maks 3). Muncul lagi di halaman bila tab tertutup, dengan tombol Salin dan WhatsApp. Otomatis hilang bila kedaluwarsa atau sudah diambil bot (dicek lewat `?a=progress`).
 - Perbaikan: unggah foto sebelumnya selalu gagal karena fungsi `prepare()` tidak ada. Kini foto besar atau HEIC dikecilkan jadi JPEG di browser.
 - Pilihan tampilan: ukuran asli, penuh 9:16 (blur), penuh 9:16 (potong). Pilihan terakhir diingat di browser.
 - `?sty=claim` (bot): menahan kode dan file selama antre, maks `STY_QUEUE_GRACE_MIN` menit sejak dibuat. Setelah bot mengambil kode, file dihapus paling lama 10 menit kemudian.

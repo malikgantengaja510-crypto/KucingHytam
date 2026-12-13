@@ -1,8 +1,8 @@
 /* Dua tool KucingHytam: Story Clean dan Stiker Suara. Memakai pembantu dari core.js dan upload.js. */
 KH.tools=[
 {id:'story-clean',name:'Story Clean',desc:'Unggah video atau foto, ambil kodenya, lalu kirim ke bot. Hasilnya jernih dan siap jadi status, ukuran asli atau pas layar 9:16.',
- html:()=>`<div class="sc"><div id="s1"><h3>Pilih file</h3><p>Video atau foto yang ingin kamu jadikan status.</p><label class="sc-box" for="scf">${svg(IC.up)}<b id="scn">Ketuk untuk memilih</b><p id="sch">Video maks 100 MB, tanpa batas durasi. Foto maks 50 MB</p></label><div class="seg sc-q" id="scq" role="group" aria-label="Kualitas hasil"><button type="button" data-q="asli" aria-pressed="true">Asli</button><button type="button" data-q="hd" aria-pressed="false">HD</button></div><p class="sc-note" id="scqn">Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.</p><div class="seg sc-q sc-fit" id="scfit" role="group" aria-label="Tampilan layar"><button type="button" data-f="none" aria-pressed="true">Ukuran asli</button><button type="button" data-f="blur" aria-pressed="false">Penuh 9:16 (blur)</button><button type="button" data-f="crop" aria-pressed="false">Penuh 9:16 (potong)</button></div><p class="sc-note" id="scfn"></p><input id="scf" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
-<div class="sc-info"><div><b id="scz">-</b><span>Ukuran file</span></div><div><b id="scr">-</b><span id="scrl">Frame rate</span></div></div><button type="button" class="sc-btn" id="go" disabled>Lanjutkan</button></div>
+ html:()=>`<div class="sc"><div id="s1"><div class="sc-act" id="scact" hidden></div><h3>Pilih file</h3><p>Video atau foto yang ingin kamu jadikan status.</p><label class="sc-box" for="scf">${svg(IC.up)}<b id="scn">Ketuk untuk memilih</b><p id="sch">Video maks 100 MB, tanpa batas durasi. Foto maks 50 MB. Bisa juga seret file ke sini.</p></label><div class="sc-pv" id="scpv" hidden><div class="sc-ph" id="scph" data-f="none"></div><p class="sc-cap">Pratinjau layar status (9:16). Berubah mengikuti pilihan tampilan di bawah.</p></div><div class="seg sc-q" id="scq" role="group" aria-label="Kualitas hasil"><button type="button" data-q="asli" aria-pressed="true">Asli</button><button type="button" data-q="hd" aria-pressed="false">HD</button></div><p class="sc-note" id="scqn">Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.</p><div class="seg sc-q sc-fit" id="scfit" role="group" aria-label="Tampilan layar"><button type="button" data-f="none" aria-pressed="true">Ukuran asli</button><button type="button" data-f="blur" aria-pressed="false">Penuh 9:16 (blur)</button><button type="button" data-f="crop" aria-pressed="false">Penuh 9:16 (potong)</button></div><p class="sc-note" id="scfn"></p><input id="scf" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
+<div class="sc-info"><div><b id="scz">-</b><span>Ukuran file</span></div><div><b id="scr">-</b><span id="scrl">Frame rate</span></div><div><b id="scdu">-</b><span>Durasi</span></div></div><button type="button" class="sc-btn" id="go" disabled>Lanjutkan</button></div>
 <div id="s2" hidden><div class="sc-sk"></div><h3 id="sct">Mengunggah</h3><p id="scd">Tetap di halaman ini sampai selesai.</p><div class="sc-bar" id="scb"><i></i></div><div class="sc-num" id="scnum"><b id="scpc">0%</b><span id="scmb"></span></div><p id="scsp" class="sc-sp" aria-live="off"></p><button type="button" class="sc-btn sc-cancel" id="sccx">Batal</button></div>
 <div id="s3" hidden><div class="sc-ok">✓</div><h3>Selesai</h3><button type="button" class="sc-code" id="sck"><span></span><small>Ketuk untuk menyalin</small></button><ol><li>Salin kode di atas.</li>${CFG.groupUrl?'<li>Ketuk tombol di bawah untuk masuk ke grup WhatsApp.</li><li>Tempel kodenya di grup lalu kirim. Bot membalas dengan videonya.</li>':'<li>Ketuk tombol di bawah. WhatsApp terbuka ke bot dengan kode sudah terisi.</li><li>Kirim pesannya. Bot membalas dengan videonya.</li>'}</ol><p id="sce"></p><div class="live" id="scl" hidden></div><a class="sc-btn" id="scwa" target="_blank" rel="noopener noreferrer" href="#">Kirim kode ke ${CFG.groupUrl?'grup':'bot'} WhatsApp</a><button type="button" class="sc-btn sc-ghost" id="scagain">Unggah file lain</button></div></div>
 <div id="ac"><label for="k">Kode akses</label><input id="k" type="password" autocomplete="off"></div><p class="msg" id="m" role="status"></p>`,
@@ -10,22 +10,35 @@ KH.tools=[
   const QN={asli:'Tanpa kompres: kualitas dan ukuran file video dijaga sama seperti aslinya.',hd:'HD: diproses ulang supaya lebih tajam dan bersih (video dan foto). Ukuran file bisa lebih besar dan prosesnya lebih lama.'};
   const FN={none:'',blur:'Layar status itu tegak (9:16). Video atau foto mendatar diisi penuh, sisi kosongnya dilatari versi blur dari gambarnya. Tidak ada bagian yang terpotong.',crop:'Diisi penuh layar status (9:16) dengan memotong sisi kiri dan kanan. Cocok bila bagian tengah gambar yang penting.'};
   let fit='none';
+  let pvu=null;
+  const fmtDur=s=>{s=Math.round(s);if(!s)return'-';return s>=60?Math.floor(s/60)+' mnt '+(s%60)+' dtk':s+' dtk'};
+  const pvDraw=()=>{const box=q('#scpv'),ph=q('#scph');if(!pvu){box.hidden=true;ph.innerHTML='';return}
+   const mk=c=>vid?`<video class="${c}" src="${pvu}" muted loop playsinline autoplay></video>`:`<img class="${c}" src="${pvu}" alt="">`;
+   ph.dataset.f=fit;ph.innerHTML=(fit==='blur'?mk('bg'):'')+mk('fg');box.hidden=false;
+   ph.querySelectorAll('video').forEach(v=>{v.muted=true;v.play().catch(()=>{})})};
+  const setPv=x=>{if(pvu){URL.revokeObjectURL(pvu);pvu=null}if(x)pvu=URL.createObjectURL(x);pvDraw()};
   const saveP=()=>{try{localStorage.setItem('kh.sc',JSON.stringify({q:qual,f:fit}))}catch(e){}};
-  const noteUp=()=>{const re=fit!=='none'&&qual==='asli';q('#scqn').textContent=re?'Diproses ulang supaya pas layar 9:16 dengan bitrate disamakan dengan aslinya, jadi ukuran file bisa sedikit berbeda.':QN[qual];q('#scfn').textContent=FN[fit]};
+  const noteUp=()=>{const re=fit!=='none'&&qual==='asli';q('#scqn').textContent=re?'Diproses ulang supaya pas layar 9:16 dengan bitrate disamakan dengan aslinya, jadi ukuran file bisa sedikit berbeda.':QN[qual];q('#scfn').textContent=FN[fit];pvDraw()};
   const mark=(box,fn)=>[...box.children].forEach(x=>x.setAttribute('aria-pressed',fn(x)?'true':'false'));
   q('#scq').onclick=e=>{const b=e.target.closest('button');if(!b)return;qual=b.dataset.q;mark(q('#scq'),x=>x===b);noteUp();saveP()};
   q('#scfit').onclick=e=>{const b=e.target.closest('button');if(!b)return;fit=b.dataset.f;mark(q('#scfit'),x=>x===b);noteUp();saveP()};
   try{const sv=JSON.parse(localStorage.getItem('kh.sc')||'null');if(sv){if(sv.q==='hd'||sv.q==='asli')qual=sv.q;if(['none','blur','crop'].includes(sv.f))fit=sv.f;mark(q('#scq'),x=>x.dataset.q===qual);mark(q('#scfit'),x=>x.dataset.f===fit)}}catch(e){}
   noteUp();
-  const step=n=>[1,2,3].forEach(i=>q('#s'+i).hidden=i!==n);
+  const step=n=>{clearInterval(KH._rt);[1,2,3].forEach(i=>q('#s'+i).hidden=i!==n)};
   const say=(t,bad)=>{m.className=bad?'msg bad':'msg';m.textContent=t};
-  f.onchange=()=>{const x=f.files[0];if(!x)return;vid=/^video\//.test(x.type)||/\.(mp4|mov|webm)$/i.test(x.name);file=null;go.disabled=true;dur=0;
+  f.onchange=()=>{const x=f.files[0];if(!x)return;vid=/^video\//.test(x.type)||/\.(mp4|mov|webm)$/i.test(x.name);file=null;go.disabled=true;dur=0;setPv(null);q('#scdu').textContent='-';
    if(x.size>(vid?SCMAX:MAXIN))return say(vid?'Video maksimal 100 MB.':'Foto maksimal 50 MB.',1);
    file=x;go.disabled=false;say('');q('#scn').textContent=x.name;q('#scz').textContent=mb(x.size);q('#scr').textContent='-';q('#scrl').textContent=vid?'Frame rate':'Resolusi';
-   const u=URL.createObjectURL(x);
+   const u=URL.createObjectURL(x);setPv(x);
    if(!vid){const i=new Image();i.onload=()=>{q('#scr').textContent=i.naturalWidth+' x '+i.naturalHeight;URL.revokeObjectURL(u)};i.src=u;return}
-   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=u;v.onloadedmetadata=()=>{dur=isFinite(v.duration)?v.duration:0};
+   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=u;v.onloadedmetadata=()=>{dur=isFinite(v.duration)?v.duration:0;q('#scdu').textContent=fmtDur(dur)};
    if(v.requestVideoFrameCallback){let a=null;const tick=(_,d)=>{if(!a)a=d;else if(d.mediaTime-a.mediaTime>=.5){q('#scr').textContent=Math.round((d.presentedFrames-a.presentedFrames)/(d.mediaTime-a.mediaTime))+' fps';v.pause();URL.revokeObjectURL(u);return}v.requestVideoFrameCallback(tick)};v.requestVideoFrameCallback(tick);v.play().catch(()=>{})}};
+  const box=r.querySelector('.sc-box');
+  ['dragenter','dragover'].forEach(n=>box.addEventListener(n,e=>{e.preventDefault();box.classList.add('drag')}));
+  ['dragleave','dragend'].forEach(n=>box.addEventListener(n,()=>box.classList.remove('drag')));
+  box.addEventListener('drop',e=>{e.preventDefault();box.classList.remove('drag');const x=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!x)return;
+   if(!/^(video|image)\//.test(x.type)&&!/\.(mp4|mov|webm|heic|heif|jpe?g|png|webp)$/i.test(x.name))return say('Pilih video atau foto.',1);
+   try{const dt=new DataTransfer();dt.items.add(x);f.files=dt.files}catch(err){return say('Browser ini belum mendukung seret file. Ketuk kotak untuk memilih.',1)}f.onchange()});
   let held=null,ctl=null,sm=[]; // held: hasil unggahan yang tersimpan supaya "Lanjutkan" setelah gagal tidak mengulang dari nol
   const prog=p=>{const b=file.size*p/100,now=Date.now();sm.push([now,b]);while(sm.length>2&&now-sm[0][0]>8000)sm.shift();
    let tx='';const a0=sm[0];if(sm.length>1&&now-a0[0]>1500&&b>a0[1]){const sp=(b-a0[1])/((now-a0[0])/1000),eta=Math.max(1,Math.round((file.size-b)/sp));tx=(sp/1048576).toFixed(1).replace('.',',')+' MB/dtk · sisa '+(eta>=60?Math.floor(eta/60)+' mnt ':'')+(eta%60)+' dtk'}
@@ -47,14 +60,27 @@ KH.tools=[
        return fail(kept?u.error+' Bagian yang sudah terunggah tersimpan, ketuk Lanjutkan untuk menyambung.':u.error,u.code)}}
      else{q('#scb').classList.add('run');u=await upload(await prepare(file),code);if(!u.ok)return fail(u.error,u.code)}
      held={key,t:(held&&held.t)||Date.now(),u}}
-    q('#sct').textContent='Mengoptimalkan';q('#scd').textContent='Sedang menyiapkan file kamu. Mohon tunggu.';q('#scnum').hidden=true;q('#sccx').hidden=true;q('#scsp').textContent='';q('#scb i').style.width='';q('#scb').classList.add('run');
+    q('#sct').textContent='Mengoptimalkan';KH.rot(q('#scd'),'Sedang menyiapkan file kamu.',KH.WAIT);q('#scnum').hidden=true;q('#sccx').hidden=true;q('#scsp').textContent='';q('#scb i').style.width='';q('#scb').classList.add('run');
     const j=await postJson('/api/upload?sty=new',{...(u.urls?{parts:u.urls}:{url:u.url}),kind:vid?'video':'image',format:qual==='hd'?'hd':'asli',fit,level:'ringan',start:0,dur:dur>0?Math.ceil(dur):86400,part:60},code);
     if(!j.ok){if(j.status===400)held=null;return fail(j.error,j.status)}
     held=null;
-    q('#sck span').textContent=j.code;ttlTick(q('#sce'),j.ttl,' · sekali pakai');watchCode(q('#scl'),j.code,q('#sce'));q('#scwa').href=waLink(j.code);step(3);q('#sck').onclick=()=>copy(j.code,q('#sck small'))}
+    q('#sck span').textContent=j.code;saveAct(j.code,j.ttl);ttlTick(q('#sce'),j.ttl,' · sekali pakai');watchCode(q('#scl'),j.code,q('#sce'));q('#scwa').href=waLink(j.code);step(3);q('#sck').onclick=()=>copy(j.code,q('#sck small'))}
    catch(e){fail(e&&e.message&&!/^(Failed|Load failed|NetworkError)/.test(e.message)?e.message:'')}
    finally{relUp()}};
-  q('#scagain').onclick=()=>{file=null;f.value='';go.disabled=true;q('#scn').textContent='Ketuk untuk memilih';q('#scz').textContent=q('#scr').textContent='-';step(1)}}},
+  const AK='kh.sty';
+  const readAct=()=>{try{return(JSON.parse(localStorage.getItem(AK)||'[]')||[]).filter(a=>a&&a.c&&a.e>Date.now())}catch(e){return[]}};
+  const writeAct=l=>{try{localStorage.setItem(AK,JSON.stringify(l.slice(0,3)))}catch(e){}};
+  const saveAct=(c,ttl)=>writeAct([{c,e:Date.now()+(ttl||600)*1000},...readAct().filter(a=>a.c!==c)]);
+  const actBox=q('#scact');
+  actBox.onclick=e=>{const b=e.target.closest('button[data-c]');if(b)copy(b.dataset.c,b)};
+  async function showAct(){const live=[];
+   for(const a of readAct()){try{const rs=await fetch('/api/upload?a=progress&code='+encodeURIComponent(a.c),{cache:'no-store'}),j=await rs.json();if(j&&j.ok&&j.s&&j.s!=='waiting')continue}catch(e){}live.push(a)}
+   writeAct(live);
+   if(!live.length){actBox.hidden=true;actBox.innerHTML='';return}
+   actBox.innerHTML='<b>Kode yang masih berlaku</b>'+live.map(a=>`<div class="sc-ac"><code>${esc(a.c)}</code><span>sisa ${Math.max(1,Math.ceil((a.e-Date.now())/60000))} mnt</span><button type="button" data-c="${esc(a.c)}">Salin</button><a href="${esc(waLink(a.c))}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`).join('');
+   actBox.hidden=false}
+  showAct();
+  q('#scagain').onclick=()=>{file=null;f.value='';go.disabled=true;setPv(null);q('#scn').textContent='Ketuk untuk memilih';q('#scz').textContent=q('#scr').textContent=q('#scdu').textContent='-';step(1);showAct()}}},
 {id:'stiker-suara',name:'Stiker Suara',desc:'Ubah video, GIF, atau foto jadi stiker WhatsApp yang ada suaranya. Atur bentuk dan potongan, ambil kodenya, lalu kirim ke bot.',
  html:()=>`<div class="ss">
 <section class="ss-st"><h3 class="ss-h"><span class="ss-n">1</span>Pilih media</h3>
